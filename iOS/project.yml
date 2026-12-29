@@ -23,7 +23,7 @@ targets:
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: Abstract Forest Metal
       MARKETING_VERSION: 0.3.0
-      CURRENT_PROJECT_VERSION: 5
+      CURRENT_PROJECT_VERSION: 6
   FocusGramTests:
     type: bundle.unit-test
     platform: iOS

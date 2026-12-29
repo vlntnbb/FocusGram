@@ -97,18 +97,27 @@ struct LockScreen: View {
 enum Reminders {
     private static let endID = "focusgram.session.end"
 
+    // Notification services can stall on a fresh install. Keep requests ordered
+    // without delaying dismissal of the browser or a subsequent session.
+    private static let queue = DispatchQueue(label: "io.vlntnbb.focusgram.reminders")
+
     static func cancel() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [endID])
+        queue.async {
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [endID])
+        }
     }
 
     static func schedule(until end: Date) {
-        cancel()
-        guard end.timeIntervalSinceNow > 1 else { return }
-        let content = UNMutableNotificationContent()
-        content.title = "FocusGram"
-        content.body = "Время сеанса вышло"
-        content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: end.timeIntervalSinceNow, repeats: false)
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: endID, content: content, trigger: trigger))
+        queue.async {
+            let center = UNUserNotificationCenter.current()
+            let seconds = end.timeIntervalSinceNow
+            guard seconds > 1 else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "FocusGram"
+            content.body = "Время сеанса вышло"
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
+            center.add(UNNotificationRequest(identifier: endID, content: content, trigger: trigger))
+        }
     }
 }

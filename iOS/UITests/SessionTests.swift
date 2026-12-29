@@ -92,4 +92,28 @@ final class SessionTests: XCTestCase {
         app.buttons["Конфиденциальность"].tap()
         XCTAssertTrue(app.switches["Блокировка всего Direct"].firstMatch.waitForExistence(timeout: 4))
     }
+
+    @MainActor
+    func testPauseAndCooldown() {
+        let app = XCUIApplication()
+        let settings = #"{"breathing":5,"cooldown":1,"daily":5}"#.utf8.map { String(format:"%02x", $0) }.joined()
+        // Isolate the launch from a previous test's date or spent daily budget.
+        app.launchArguments = ["-focusOptions", "<" + settings + ">", "-nextStart", "none", "-days", "none"]
+        app.launch()
+        let direct = app.buttons["Открыть Direct"]
+        XCTAssertTrue(direct.waitForExistence(timeout: 8))
+        direct.tap()
+        let gate = app.staticTexts["Вдох"]
+        guard gate.waitForExistence(timeout: 3) else { XCTFail("No breath gate"); return }
+        let timer = app.buttons["sessionTimer"]
+        XCTAssertFalse(timer.exists)
+        XCTAssertTrue(timer.waitForExistence(timeout: 10))
+        timer.tap()
+        app.buttons["Закрыть"].tap()
+        XCTAssertTrue(direct.waitForExistence(timeout: 6))
+        direct.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'До следующего сеанса'")).firstMatch.exists)
+        XCTAssertFalse(timer.exists)
+    }
 }

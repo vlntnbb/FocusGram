@@ -211,7 +211,7 @@ struct Browser: View {
     private func finish(_ message: String?) {
         guard !ended else { return }
         ended = true
-        Reminders.cancel()
+        if options.notifyEnd { Reminders.cancel() }
         activity.finish(at: min(.now, nav.session.end), cooldown: options.cooldown)
         nav.cleanup()
         close(message)
@@ -318,7 +318,7 @@ struct Browser: View {
         .onAppear { tick(.now) }
         .onDisappear {
             if !ended {
-                Reminders.cancel()
+                if options.notifyEnd { Reminders.cancel() }
                 activity.finish(at: min(.now, nav.session.end), cooldown: options.cooldown)
                 nav.cleanup()
             }
