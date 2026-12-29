@@ -182,6 +182,7 @@ extension Navigator: WKDownloadDelegate {
 
     func cleanup() {
         liveTimer.stop()
+        postPicker.stop()
         exportTask?.cancel()
         download?.cancel()
         download = nil

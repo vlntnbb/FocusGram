@@ -27,6 +27,10 @@
     }
 
     if (flags.trackLists) {
+        window.__fgListProgress = () => {
+            if (!list || listRoute()?.[0] !== list.path) return null;
+            return [list.users.size, list.total ?? -1, list.complete ? 1 : 0];
+        };
         window.__fgListSnapshot = () => {
             if (!list || listRoute()?.[0] !== list.path) return null;
             return JSON.stringify({target: list.target, users: Object.fromEntries(list.users),
@@ -38,15 +42,16 @@
 
     function examine(data, info) {
         if (!data || auth()) return;
-        const {url, route, cursor} = info;
+        const {url, cursor} = info;
+        const route = info.route || (cursor !== null && listRoute());
         if (flags.trackLists && route) {
             const path = url.pathname.match(/^\/api\/v1\/friendships\/(\d+)\/(followers|following)\/?$/);
             if (path && path[2] === route[2] && !url.searchParams.get('query')) {
                 recordPage(route, path[1], url.searchParams.get('max_id'), data.users,
-                    data.next_max_id, data.has_more === false || data.big_list === false && !data.next_max_id ||
-                    (data.status === 'ok' && !data.next_max_id && data.has_more !== true), data.total_count);
+                    data.next_max_id, data.has_more === false ||
+                    (data.status === 'ok' && !data.next_max_id && data.has_more !== true && data.big_list !== true), data.total_count);
             }
-            const user = data.data?.user;
+            const user = data.data?.user ?? data.data?.xdt_api__v1__users__web_profile_info?.user;
             const edge = route[2] === 'following' ? user?.edge_follow : user?.edge_followed_by;
             if (edge?.edges && (!user.username || user.username.toLowerCase() === route[1])) {
                 const end = edge.page_info?.has_next_page === false;
@@ -89,7 +94,7 @@
                 body instanceof URLSearchParams || body instanceof FormData ? body : url.searchParams;
             documentID = String(json?.doc_id || params.get('doc_id') || '');
             name = name || json?.operationName || params.get('fb_api_req_friendly_name') || params.get('operationName') || '';
-            if (flags.trackLists && listRoute()) {
+            if (flags.trackLists && (listRoute() || /^\/[\w.]{1,30}\/?$/.test(location.pathname))) {
                 try { cursor = (json?.variables || JSON.parse(params.get('variables') || '{}')).after || ''; } catch { cursor = null; }
             }
         }
@@ -99,7 +104,9 @@
             (flags.hideSeen && (['26997980659837802', '9647304595318258'].includes(documentID) ||
                 /^(PolarisStoriesV3MarkStorySeen|PolarisStoriesMarkAsSeen|PolarisStorySeen|MarkStorySeen|IGStorySeen|StoriesUpdateSeen|PolarisStoriesSeen|UsePolarisStoriesV3Seen|SeenStoriesUpdate|PolarisAPIReelSeen|PolarisAPIForceStorySeen)Mutation$/i.test(name))));
         const route = flags.trackLists && cursor !== null ? listRoute() : null;
-        if (!blocked && !route && (!flags.saveMedia || location.pathname.startsWith('/direct/'))) return;
+        const openingList = flags.trackLists && /^\/[\w.]{1,30}\/?$/.test(location.pathname) &&
+            (graphql || /^\/api\/v1\/friendships\/\d+\/(followers|following)\/?$/.test(url.pathname));
+        if (!blocked && !route && !openingList && (!flags.saveMedia || location.pathname.startsWith('/direct/'))) return;
         return {url, route, cursor, blocked};
     }
 

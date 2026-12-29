@@ -16,6 +16,7 @@ struct Rules: Encodable {
     func configuration() throws -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
+        config.ignoresViewportScaleLimits = true
         config.mediaTypesRequiringUserActionForPlayback = autoplay ? .audio : .all
         config.userContentController.addUserScript(WKUserScript(
             source: try script(), injectionTime: .atDocumentStart,
@@ -54,10 +55,11 @@ struct Rules: Encodable {
         let json = String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
         let locked = UserDefaults.standard.stringArray(forKey: "lockedThreads") ?? []
         let ids = String(decoding: try JSONEncoder().encode(locked), as: UTF8.self)
-        return try ["Filters", "Calm", "PrivateChats"].map { name in
+        return try ["Filters", "Calm", "PrivateChats", "FollowNames"].map { name in
             let file = Bundle.main.url(forResource: name, withExtension: "js")!
             return try String(contentsOf: file, encoding: .utf8)
                 .replacingOccurrences(of: "__LOCKED_THREADS__", with: ids)
+                .replacingOccurrences(of: "__TRACK_NAMES__", with: options.trackLists ? "true" : "false")
                 .replacingOccurrences(of: "__RULES__", with: json)
         }.joined(separator: "\n")
     }
@@ -78,6 +80,7 @@ final class Navigator: NSObject, ObservableObject, WKNavigationDelegate {
     var download: WKDownload?
     var exhaustedReels = false
     let liveTimer = LiveTimer()
+    let postPicker = PostPicker()
     private var currentClip: (URL, String?)?
     private var clipPage: URL?
 
@@ -133,6 +136,8 @@ final class Navigator: NSObject, ObservableObject, WKNavigationDelegate {
         web = WKWebView(frame: .zero, configuration: config ?? WKWebViewConfiguration())
         super.init()
         web.navigationDelegate = self
+        postPicker.attach(to: web)
+        postPicker.feedback = { [weak self] in self?.failureMessage = $0 }
         web.allowsBackForwardNavigationGestures = true
         let pull = UIRefreshControl()
         pull.addTarget(self, action: #selector(refresh), for: .valueChanged)
@@ -365,6 +370,11 @@ struct Browser: View {
                                 else { shareLink() }
                             })
         }
+        .overlay(alignment: .bottom) {
+            if options.trackLists, let route = FollowSource.key(lastChatURL), !nav.failed {
+                FollowButton(web: nav.web, route: route) { comparison = $0 }.id(route)
+            }
+        }
         .allowsHitTesting(!chats.covered)
         .accessibilityHidden(chats.covered)
         .overlay {
@@ -407,7 +417,7 @@ struct Browser: View {
         .confirmationDialog("Поделиться", isPresented: $sharing) {
             Button("Отправить ссылку") { shareLink() }
             if FollowSource.key(nav.web.url) != nil {
-                Button("Сравнить загруженные имена") {
+                Button("Проверить изменения в списке") {
                     Task {
                         if let source = await FollowSource.load(nav.web) {
                             comparison = source
@@ -465,7 +475,7 @@ struct Browser: View {
             NavigationStack {
                 Group {
                     if let report = source.report { ReportView(report: report, canSave: true) }
-                    else { FollowComparison(source: source) }
+                    else { NamesResult(id: source.id, captured: source.names, previous: FollowComparison.saved[source.id]) }
                 }.toolbar { Button("Готово") { comparison = nil } }
             }
         }

@@ -48,15 +48,44 @@ final class ParityTests: XCTestCase {
         }
         let first = try await load("", "{users:[{pk:'1',username:'New'}],next_max_id:'correct',total_count:2}")
         XCTAssertNil(first.compare(to: old))
+        let partial = await FollowSource.progress(web)
+        XCTAssertEqual(partial.count, 1)
+        XCTAssertEqual(partial.total, 2)
+        XCTAssertFalse(partial.complete)
         let last = "{users:[{pk:'2',username:'Other'}],has_more:false}"
         let skipped = try await load("skip", last)
         XCTAssertFalse(skipped.complete)
         let full = try await load("correct", last)
+        let progress = await FollowSource.progress(web)
+        XCTAssertTrue(progress.complete)
+        XCTAssertEqual(progress.count, full.users.count)
         let changes = try XCTUnwrap(full.compare(to: old))
         XCTAssertEqual(changes.renamed, ["@old → @new"])
         XCTAssertEqual(changes.added, ["other"])
         XCTAssertEqual(changes.removed, ["third"])
         XCTAssertFalse(FollowPage(target: "88", users: full.users, complete: true, total: 3).valid)
+    }
+
+    func testNamesAccumulateAcrossRecycledRowsAndStayWithOneList() async throws {
+        let web = try await page("/tester/followers/", """
+            <main><a href="/one/">one</a><a href="/two/">two</a>
+              <aside><a href="/suggestion/">suggestion</a></aside></main>
+            """)
+        let visible = await FollowSource.progress(web)
+        XCTAssertEqual(visible.count, 2)
+        XCTAssertFalse(visible.complete)
+        _ = try await web.evaluateJavaScript("document.querySelector('main').innerHTML = '<a href=\"/three/\">three</a>'; true")
+        let all = await FollowSource.load(web)
+        XCTAssertEqual(all?.names, "one three two")
+        XCTAssertNil(all?.report)
+        _ = try await web.evaluateJavaScript("""
+            history.replaceState({}, '', '/tester/following/');
+            document.querySelector('main').innerHTML = '<a href="/four/">four</a>'; true
+            """)
+        let other = await FollowSource.load(web)
+        XCTAssertEqual(other?.names, "four")
+        XCTAssertFalse(FollowSource.isRoute("../followers"))
+        XCTAssertFalse(FollowSource.isRoute("other/following?redirect=1"))
     }
 
     func testOnlySelectedActivityRequestsAreBlocked() async throws {

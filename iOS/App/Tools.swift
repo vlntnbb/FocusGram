@@ -6,11 +6,35 @@ struct FollowSource: Identifiable {
     let names: String
     var report: FollowReport? = nil
 
+    static func isRoute(_ id: String) -> Bool {
+        guard id.range(of: #"^[a-z0-9._]{1,30}/(following|followers)$"#, options: .regularExpression) != nil,
+              let name = id.split(separator: "/").first else { return false }
+        return !["direct", "accounts", "login", "challenge", ".", ".."].contains(name)
+    }
+
     static func key(_ url: URL?) -> String? {
         guard let url, url.scheme == "https", ["www.instagram.com", "instagram.com"].contains(url.host),
-              url.pathComponents.count == 3, ["followers", "following"].contains(url.lastPathComponent),
-              !["direct", "accounts", "login", "challenge"].contains(url.pathComponents[1]) else { return nil }
-        return url.pathComponents.dropFirst().joined(separator: "/").lowercased()
+              url.user == nil, url.password == nil, url.port == nil,
+              url.pathComponents.count == 3 else { return nil }
+        let id = url.pathComponents.dropFirst().joined(separator: "/").lowercased()
+        return isRoute(id) ? id : nil
+    }
+
+    static func displayName(_ id: String) -> String {
+        guard isRoute(id), let handle = id.split(separator: "/").first else { return id }
+        return "@" + handle + (id.hasSuffix("/following") ? " · Подписки" : " · Подписчики")
+    }
+
+    @MainActor
+    static func progress(_ web: WKWebView) async -> (count: Int, total: Int?, complete: Bool) {
+        guard let route = key(web.url) else { return (0, nil, false) }
+        if let counts = try? await web.evaluateJavaScript("window.__fgListProgress?.() ?? null") as? [Int],
+           counts.count == 3, key(web.url) == route {
+            return (counts[0], counts[1] < 0 ? nil : counts[1], counts[2] == 1)
+        }
+        let count = try? await web.callAsyncJavaScript("return window.focusGramNames?.(true) ?? 0", arguments: [:],
+                                                       in: nil, contentWorld: .defaultClient) as? Int
+        return (count ?? 0, nil, false)
     }
 
     @MainActor
@@ -22,52 +46,20 @@ struct FollowSource: Identifiable {
             let previous = FollowReport.saved().first {
                 $0.page.target == page.target && $0.route.hasSuffix("/following") == id.hasSuffix("/following")
             }
-            let report = FollowReport(route: id, date: .now, page: page, changes: page.compare(to: previous?.page))
+            let report = FollowReport(route: id, date: .now, page: page, changes: page.compare(to: previous?.page), previousDate: previous?.date)
             return FollowSource(id: id, names: "", report: report)
         }
-        // Only inspect links in the open list, without requesting additional pages.
-        let query = #"""
-            (() => {
-                const list = document.querySelector('[role="dialog"]') || document.querySelector('main');
-                if (!list) return [];
-                const users = new Set();
-                for (const link of list.querySelectorAll('a[href]')) {
-                    if (link.closest('header,nav,footer,aside') || !link.getClientRects().length) continue;
-                    const name = link.pathname.split('/')[1];
-                    if (link.origin !== location.origin || !/^\/[a-zA-Z0-9._]{1,30}\/?$/.test(link.pathname)) continue;
-                    if (link.textContent.trim().toLowerCase() === name.toLowerCase()) users.add(name);
-                }
-                return [...users];
-            })()
-            """#
-        guard let users = try? await web.callAsyncJavaScript("return " + query, arguments: [:], in: nil, contentWorld: .defaultClient) as? [String],
+        let query = "return window.focusGramNames?.(false) ?? []"
+        guard let users = try? await web.callAsyncJavaScript(query, arguments: [:], in: nil, contentWorld: .defaultClient) as? [String],
               key(web.url) == id, !users.isEmpty else { return nil }
         return FollowSource(id: id, names: users.sorted().joined(separator: " "))
     }
 }
 
-struct FollowComparison: View {
-    private static let key = "savedFollowLists"
-    @State private var previous: String
-    @State private var current: String
-    @State private var title: String
-    @State private var saved: [String: String]
-    @State private var replace = false
-
-    init(source: FollowSource? = nil) {
-        let saved = UserDefaults.standard.dictionary(forKey: Self.key) as? [String: String] ?? [:]
-        _saved = State(initialValue: saved)
-        _title = State(initialValue: source?.id ?? "")
-        _previous = State(initialValue: saved[source?.id ?? ""] ?? "")
-        _current = State(initialValue: source?.names ?? "")
-    }
-
-    private func save() {
-        let list = Self.names(current).sorted().joined(separator: " ")
-        saved[title] = list
-        UserDefaults.standard.set(saved, forKey: Self.key)
-        previous = list
-        current = ""
+enum FollowComparison {
+    static let key = "savedFollowLists"
+    static var saved: [String: String] {
+        UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
     }
 
     static func names(_ text: String) -> Set<String> {
@@ -76,48 +68,10 @@ struct FollowComparison: View {
             .filter { $0.range(of: #"^[a-z0-9._]{1,30}$"#, options: .regularExpression) != nil })
     }
 
-    var body: some View {
-        let old = Self.names(previous)
-        let new = Self.names(current)
-        Form {
-            Section {
-                if !saved.isEmpty {
-                    Menu("Открыть сохранённый список") {
-                        ForEach(saved.keys.sorted(), id: \.self) { key in
-                            Button(key) { title = key; previous = saved[key] ?? "" }
-                        }
-                    }
-                }
-                TextField("Название списка", text: $title)
-                TextField("Предыдущий список", text: $previous, axis: .vertical).lineLimit(1...4)
-                TextField("Новый список", text: $current, axis: .vertical).lineLimit(1...4)
-                Button("Сохранить новый список на iPhone") {
-                    if saved[title] != nil { replace = true } else { save() }
-                }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || new.isEmpty)
-                if saved[title] != nil {
-                    Button("Удалить сохранённый список", role: .destructive) {
-                        saved.removeValue(forKey: title)
-                        UserDefaults.standard.set(saved, forKey: Self.key)
-                        previous = ""
-                    }
-                }
-            } footer: {
-                Text("Вставь имена через пробел или запятую либо открой подписки в Instagram и выбери «Сравнить» в меню таймера. Сайт может загрузить лишь часть списка. Смена имени выглядит как удаление и добавление. Сохранение заменяет предыдущий список.")
-            }.autocorrectionDisabled().textInputAutocapitalization(.never)
-            if !old.isEmpty && !new.isEmpty {
-                Text("Сравнение по именам. Полнота списка и идентификаторы не подтверждены.")
-                Section("Добавились · \(new.subtracting(old).count)") {
-                    ForEach(new.subtracting(old).sorted(), id: \.self) { Text("@\($0)") }
-                }
-                Section("Исчезли · \(old.subtracting(new).count)") {
-                    ForEach(old.subtracting(new).sorted(), id: \.self) { Text("@\($0)") }
-                }
-            }
-        }.navigationTitle("Сравнение списков")
-            .confirmationDialog("Заменить сохранённый список?", isPresented: $replace) {
-                Button("Заменить", role: .destructive) { save() }
-                Button("Отмена", role: .cancel) {}
-            }
+    static func save(_ names: String?, for id: String) {
+        var lists = saved
+        lists[id] = names
+        UserDefaults.standard.set(lists, forKey: key)
     }
 }
 
@@ -169,6 +123,9 @@ struct Guide: View {
         List {
             Label("Нажми на круг с минутами, чтобы выбрать от 1 до 30 минут. Быстрые варианты - под кругом.", systemImage: "timer")
             Label("Коснись таймера над Instagram, чтобы открыть меню. Перетащи таймер в сторону, если он мешает.", systemImage: "hand.draw")
+            Label("Чтобы увеличить фото или видео, разведи два пальца. Сведи их, чтобы вернуть масштаб.", systemImage: "plus.magnifyingglass")
+            Label("Для карусели нажми «+» в ленте, затем «Фото и видео». Отметь файлы в нужном порядке и подтверди выбор. Доступ к медиатеке можно изменить в разделе «Конфиденциальность».", systemImage: "photo.on.rectangle")
+            Label("Чтобы узнать, кто подписался, открой «Подписчики и подписки» в настройках. Первый сохранённый список станет основой сравнения.", systemImage: "person.2")
             Label("Проведи от левого края, чтобы вернуться. Потяни страницу вниз, чтобы обновить её.", systemImage: "arrow.clockwise")
             Label("Статистика доступна по значку диаграммы на главном экране. Она учитывает только время в FocusGram.", systemImage: "chart.bar")
             Label("При завершении сеанса окно закроется. Сохрани черновик заранее.", systemImage: "clock")

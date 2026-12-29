@@ -32,6 +32,10 @@ struct FollowPage: Codable {
 
 struct ChangeSet: Codable {
     let added, removed, renamed: [String]
+    var unchanged: Bool { added.isEmpty && removed.isEmpty && renamed.isEmpty }
+    var summary: String {
+        unchanged ? "Изменений нет" : "Добавились \(added.count) · Исчезли \(removed.count) · Сменили имя \(renamed.count)"
+    }
 }
 
 struct FollowReport: Codable, Identifiable {
@@ -39,10 +43,11 @@ struct FollowReport: Codable, Identifiable {
     let date: Date
     let page: FollowPage
     let changes: ChangeSet?
+    var previousDate: Date? = nil
     var id: String { page.target + (route.hasSuffix("/following") ? ".following" : ".followers") }
-    var name: String {
-        let handle = route.split(separator: "/").first ?? ""
-        return "@" + handle + (route.hasSuffix("/following") ? " · Подписки" : " · Подписчики")
+    var name: String { FollowSource.displayName(route) }
+    static func dateText(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(Locale(identifier: "ru_RU")))
     }
 
     static var folder: URL {
@@ -56,7 +61,7 @@ struct FollowReport: Codable, Identifiable {
     }
 
     func save() throws {
-        guard page.complete, page.valid else { throw CocoaError(.fileWriteUnknown) }
+        guard page.complete, page.valid, FollowSource.isRoute(route) else { throw CocoaError(.fileWriteUnknown) }
         var dir = Self.folder
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var values = URLResourceValues()
@@ -69,68 +74,53 @@ struct FollowReport: Codable, Identifiable {
 struct ReportView: View {
     let report: FollowReport
     let canSave: Bool
+    var reopen: (() -> Void)? = nil
     @State private var saved = false
     @State private var failed = false
     @State private var search = ""
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         List {
             Section {
                 Text(report.name).font(.headline)
-                Text(report.date.formatted()).font(.footnote).foregroundStyle(.secondary)
                 LabeledContent("Загружено", value: "\(report.page.users.count)" + (report.page.total.map { " из \($0)" } ?? ""))
+                Text(FollowReport.dateText(report.date)).font(.footnote).foregroundStyle(.secondary)
                 if !report.page.complete {
-                    Text("Список неполный. Закрой это окно и пролистай список до конца. Сравнение и замена сохранённых данных пока недоступны.")
-                } else if canSave {
-                    Button(saved ? "Сохранено" : "Сохранить список и отчёт на iPhone") {
-                        do { try report.save(); saved = true } catch { failed = true }
-                    }.disabled(saved)
-                    if report.changes == nil { Text("При следующей проверке можно будет увидеть изменения.") }
+                    Text("Список ещё не полный. Пролистай до конца без поиска и фильтров. Сохранённые данные останутся на месте.")
+                    Button("Продолжить просмотр") { dismiss() }
+                } else {
+                    if let changes = report.changes {
+                        if let previous = report.previousDate {
+                            Text("Сравнение со списком от " + FollowReport.dateText(previous))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Text(changes.summary).font(.subheadline.bold()).foregroundStyle(accent)
+                    } else {
+                        Text(canSave && !saved ? "Сохрани список сейчас. При следующей проверке этого же списка увидишь, кто добавился или исчез." :
+                             "Первый список сохранён. Открой его в Instagram ещё раз, чтобы увидеть изменения.")
+                    }
+                    if canSave {
+                        Button(saved ? "Список сохранён" : report.changes == nil ? "Сохранить первый список" : "Обновить сохранённый список") {
+                            do { try report.save(); saved = true } catch { failed = true }
+                        }.disabled(saved)
+                    } else if let reopen, FollowSource.isRoute(report.route) {
+                        Button("Проверить ещё раз", action: reopen)
+                    }
                 }
             } footer: {
-                if canSave && report.page.complete { Text("Сохранение заменит предыдущий снимок для этого аккаунта и типа списка.") }
+                if canSave && !saved && report.page.complete && report.changes != nil {
+                    Text("После обновления следующий результат будет сравниваться с этим списком.")
+                }
             }
             if let changes = report.changes {
-                results("Добавились", changes.added)
-                results("Исчезли", changes.removed)
-                results("Сменили имя", changes.renamed)
+                FollowRows(title: "Добавились", names: changes.added, query: search)
+                FollowRows(title: "Исчезли из списка", names: changes.removed, query: search)
+                FollowRows(title: "Сменили имя", names: changes.renamed, query: search)
             }
-            results("Все", report.page.users.values.sorted())
-        }.navigationTitle("Изменения").searchable(text: $search, prompt: "Поиск по имени")
+            FollowRows(title: "Все аккаунты", names: report.page.users.values.sorted(), query: search)
+        }.navigationTitle(report.changes == nil ? "Список аккаунтов" : "Изменения")
+            .navigationBarTitleDisplayMode(.inline).searchable(text: $search, prompt: "Найти аккаунт")
             .alert("Не удалось сохранить список", isPresented: $failed) { Button("Готово") {} }
-    }
-
-    private func results(_ title: String, _ names: [String]) -> some View {
-        Section("\(title) · \(names.count)") {
-            ForEach(names.filter { search.isEmpty || $0.localizedCaseInsensitiveContains(search) }, id: \.self) { Text($0) }
-        }
-    }
-}
-
-struct SavedReports: View {
-    @State private var reports = FollowReport.saved()
-    @State private var failure = false
-    var body: some View {
-        List {
-            Section {
-                ForEach(reports) { item in
-                    NavigationLink { ReportView(report: item, canSave: false) } label: {
-                        VStack(alignment: .leading) {
-                            Text(item.name)
-                            Text(item.date.formatted()).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }.onDelete { offsets in
-                    for i in offsets {
-                        do { try FileManager.default.removeItem(at: FollowReport.folder.appending(path: reports[i].id)) }
-                        catch { failure = true }
-                    }
-                    reports = FollowReport.saved()
-                }
-            } footer: {
-                Text("Включи учёт страниц, открой подписчиков или подписки в Instagram и пролистай до конца. В меню таймера нажми «Поделиться» и «Сравнить загруженные имена». Удали ненужный отчёт смахиванием влево.")
-            }
-        }.navigationTitle("Отчёты о подписках")
-            .alert("Не удалось удалить отчёт", isPresented: $failure) { Button("Готово") {} }
     }
 }

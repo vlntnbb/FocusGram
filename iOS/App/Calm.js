@@ -138,6 +138,7 @@
 
     if (limitSwipe) {
         const stop = event => {
+            if (event.touches?.length > 1 || event.ctrlKey || window.visualViewport?.scale > 1.01) return;
             if (single && event.target instanceof Element && !event.target.closest('input,textarea,[role="dialog"],[contenteditable]')) event.preventDefault();
         };
         window.addEventListener('touchmove', stop, {capture: true, passive: false});

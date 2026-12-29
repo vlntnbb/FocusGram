@@ -97,6 +97,24 @@ final class SessionTests: XCTestCase {
     }
 
     @MainActor
+    func testSubscriptionGuideDoesNotRequireManualEntry() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["Настройки"].tap()
+        let list = app.buttons["Подписчики и подписки"]
+        XCTAssertTrue(list.waitForExistence(timeout: 6))
+        if !list.isHittable { app.swipeUp() }
+        list.tap()
+        let instruction = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Пролистай до конца'")).firstMatch
+        XCTAssertTrue(instruction.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields.firstMatch.exists)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'открыть Instagram'")).firstMatch.exists)
+        let snapshot = XCTAttachment(screenshot: app.screenshot())
+        snapshot.lifetime = .keepAlways
+        add(snapshot)
+    }
+
+    @MainActor
     func testPauseAndCooldown() {
         let app = XCUIApplication()
         let settings = #"{"breathing":5,"cooldown":1,"daily":5}"#.utf8.map { String(format:"%02x", $0) }.joined()

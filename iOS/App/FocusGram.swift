@@ -266,7 +266,10 @@ struct Home: View {
                         }
                     }
                     FocusSettings(options: $preferences.value, feed: $feed, reels: $reels,
-                                  explore: $explore, mono: $mono, activity: activity)
+                                  explore: $explore, mono: $mono, activity: activity) { path in
+                        requestedPath = path
+                        settings = false
+                    }
                     Section {
                         Button("Открыть настройки Instagram") {
                             requestedPath = "/accounts/settings/?entrypoint=profile"

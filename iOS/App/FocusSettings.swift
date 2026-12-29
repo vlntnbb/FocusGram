@@ -8,6 +8,7 @@ struct FocusSettings: View {
     @Binding var explore: Bool
     @Binding var mono: Bool
     @ObservedObject var activity: Activity
+    let openList: (String) -> Void
     @EnvironmentObject private var access: Access
     @State private var denied = false
     @StateObject private var chats = ChatAccess()
@@ -28,19 +29,39 @@ struct FocusSettings: View {
         }
     }
 
+    private func setting(_ title: String, _ detail: String, _ value: Binding<Bool>) -> some View {
+        Toggle(isOn: value) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                Text(detail).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }.padding(.vertical, 3)
+        }.accessibilityLabel(title).accessibilityHint(detail)
+    }
+
+    private func row(_ title: String, _ icon: String, _ detail: String) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }.padding(.vertical, 2)
+        } icon: { Image(systemName: icon) }
+    }
+
     private var limits: some View {
         Form {
             Section {
                 picker("На день", $options.daily, [5, 10, 15, 20, 30, 45, 60, 90, 120, 180])
                 picker("Reels в день", $options.reelLimit, Array(1...30))
                 picker("Reels за сеанс", $options.reelSession, Array(1...30))
-                picker("Между сеансами", $options.cooldown, [1, 3, 5, 10, 15, 30, 60])
+                picker("Перерыв после сеанса", $options.cooldown, [1, 3, 5, 10, 15, 30, 60])
             } footer: {
-                Text("Дневные лимиты сбрасываются в полночь. При исчерпании лимита Reels остальные разделы останутся доступны.")
+                Text("Дневные лимиты обнуляются в полночь. Если минуты Reels закончились, остальные разделы останутся доступны. Перерыв начнётся, даже если ты закроешь сеанс раньше.")
             }
-            Section("Перед входом") {
+            Section {
                 picker("Дыхательная пауза", $options.breathing, [5, 10, 15, 20, 30, 60], "с")
                 picker("Набрать слова", $options.words, [1, 3, 5, 10], "шт.")
+            } header: { Text("Перед входом") } footer: {
+                Text("Перед открытием Instagram можно сделать паузу с подсказками для вдоха и выдоха или напечатать несколько слов с экрана. Если включить оба шага, сначала будет пауза.")
             }
             Section {
                 Toggle("Таймер на экране блокировки", isOn: $options.liveTimer)
@@ -54,7 +75,7 @@ struct FocusSettings: View {
                     }
                 }))
             } footer: {
-                Text("Напоминания видны в FocusGram. Уведомление об окончании приходит, если приложение в фоне.")
+                Text("Таймер показывает остаток времени при заблокированном экране и в Dynamic Island на совместимых моделях. Напоминания видны внутри приложения, уведомление об окончании приходит в фоне.")
             }
         }.navigationTitle("Время и паузы")
             .alert("Разреши уведомления FocusGram в настройках iPhone", isPresented: $denied) { Button("Готово") {} }
@@ -65,15 +86,17 @@ struct FocusSettings: View {
             Section {
                 Toggle("Минимальный режим", isOn: $options.minimal)
             } footer: {
-                Text("Скрывает ленту, истории, Reels и Explore. Личные настройки разделов сохранятся.")
+                Text("Оставляет вход через Direct. Лента, истории, Reels и Explore скроются. Отключи режим, чтобы вернуть свои настройки.")
             }
-            Section("Скрыть разделы") {
+            Section {
                 Toggle("Лента", isOn: $feed).disabled(options.direct)
                 Toggle("Direct", isOn: $options.direct).disabled(feed)
                 Toggle("Истории", isOn: $options.stories)
                 Toggle("Reels", isOn: $reels)
                 Toggle("Explore", isOn: $explore)
                 Toggle("Магазин", isOn: $options.shop)
+            } header: { Text("Скрыть разделы") } footer: {
+                Text("Включённый переключатель скрывает раздел в FocusGram. Ленту и Direct нельзя скрыть одновременно. Explore - страница с подборками фото и видео.")
             }.disabled(options.minimal)
             Section("Скрыть детали") {
                 Toggle("Количество лайков", isOn: $options.likes)
@@ -93,7 +116,7 @@ struct FocusSettings: View {
             }.disabled(options.minimal)
             Section {
                 Toggle("Поиск по историям и зрителям", isOn: $options.storySearch).disabled(options.minimal || options.stories)
-                Toggle("Без листания Reels из Direct", isOn: $options.singleReel).disabled(reels || options.minimal)
+                setting("Один ролик из Direct", "Можно посмотреть присланный ролик. Переход к следующему свайпом блокируется.", $options.singleReel).disabled(reels || options.minimal)
                 Toggle("Сохранять историю Reels", isOn: $options.history)
                     .onChange(of: options.history) { _, enabled in if !enabled { activity.clearHistory() } }
             } footer: {
@@ -104,6 +127,7 @@ struct FocusSettings: View {
 
     private var privacy: some View {
         Form {
+            PhotoAccessSettings()
             Section {
                 Toggle("Блокировка FocusGram", isOn: Binding(get: { access.required }, set: { access.authenticate(enable: $0) }))
                     .disabled(access.busy)
@@ -147,12 +171,10 @@ struct FocusSettings: View {
                 Text("Когда iOS разрешит фоновое обновление, FocusGram проверит список Direct в WebKit. Первая проверка запоминает состояние. Уведомления могут запаздывать. Текст может появиться на экране блокировки. При любой блокировке в FocusGram текст скрыт.")
             }
             Section {
-                Toggle("Очищать ссылки", isOn: $options.cleanLinks)
-                Toggle("Файлы в Direct", isOn: $options.documents)
-                Toggle("Сохранение медиа", isOn: $options.saveMedia)
-            } footer: {
-                Text("При открытии внешних ссылок и отправке из меню таймера удаляются метки igsh, fbclid и utm. Для вложений можно выбрать документы. Приём файлов зависит от Instagram. Для сохранения открытого фото или видео нажми «Поделиться» в меню таймера. Поддерживаются доступные файлы и экспортируемые видео до 100 МБ.")
-            }
+                setting("Очищать ссылки", "Убирает метки отслеживания при открытии внешних ссылок и отправке из меню таймера.", $options.cleanLinks)
+                setting("Файлы в Direct", "Добавляет выбор документов в переписке. Instagram может отклонить вложение.", $options.documents)
+                setting("Сохранять фото и видео", "Открой пост, историю или ролик. Нажми таймер, затем «Поделиться» и «Сохранить фото или видео». Поддерживаются файлы до 100 МБ.", $options.saveMedia)
+            } header: { Text("Ссылки и файлы") }
             Section {
                 Toggle("Просмотр историй", isOn: $options.hideSeen)
                 Toggle("Прочтение в Direct", isOn: $options.hideRead)
@@ -167,12 +189,25 @@ struct FocusSettings: View {
 
     var body: some View {
         Section {
-            NavigationLink { limits } label: { Label("Время и паузы", systemImage: "hourglass") }
-            NavigationLink { content } label: { Label("Разделы и фильтры", systemImage: "eye.slash") }
-            NavigationLink { privacy } label: { Label("Конфиденциальность", systemImage: "lock") }
+            NavigationLink { limits } label: {
+                row("Время и паузы", "hourglass", "Лимиты, перерывы и таймер на экране блокировки")
+            }.accessibilityLabel("Время и паузы")
+            NavigationLink { content } label: {
+                row("Разделы и фильтры", "eye.slash", "Что скрыть, размыть или оставить в Instagram")
+            }.accessibilityLabel("Разделы и фильтры")
+            NavigationLink { privacy } label: {
+                row("Конфиденциальность", "lock", "Медиатека, PIN, уведомления Direct и файлы")
+            }.accessibilityLabel("Конфиденциальность")
+            NavigationLink {
+                FollowCenter(enabled: $options.trackLists, open: openList)
+            } label: {
+                row("Подписчики и подписки", "person.2", "Кто добавился или исчез со времени последней проверки")
+            }.accessibilityLabel("Подписчики и подписки")
             Picker("Основная кнопка", selection: $options.start) {
                 ForEach(StartPage.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
             }.disabled(feed || options.direct || options.minimal)
+        } footer: {
+            Text("Основная кнопка открывает выбранный раздел с главного экрана. Если лента или Direct скрыты, откроется доступный раздел.")
         }
         Section {
             Toggle("Чёрно-белый режим", isOn: $mono)
@@ -196,6 +231,7 @@ struct FocusSettings: View {
         } footer: {
             if mono { Text("Чёрно-белый режим включён на весь сеанс.") }
             else if options.scheduled && options.from == options.until { Text("Выбери разное время начала и окончания.") }
+            else { Text("По расписанию Instagram станет чёрно-белым только в заданные часы. Можно добавить несколько интервалов, в том числе через полночь.") }
         }
         Section("Инструменты") {
             Toggle("Поворот экрана", isOn: $options.rotation)
@@ -205,12 +241,9 @@ struct FocusSettings: View {
                         scene.requestGeometryUpdate(.iOS(interfaceOrientations: enabled ? .allButUpsideDown : .portrait))
                     }
                 }
-            Toggle("Шрифты в редакторе Instagram", isOn: $options.bioFonts)
-            Toggle("Учитывать страницы подписок", isOn: $options.trackLists)
+            setting("Шрифты в редакторе Instagram", "Добавляет кнопки над описанием профиля. Выдели латинские буквы и выбери начертание.", $options.bioFonts)
             if UIApplication.shared.supportsAlternateIcons { IconPicker() }
-            NavigationLink("Отчёты о подписках") { SavedReports() }
-            NavigationLink("Сравнить списки подписок") { FollowComparison() }
-            NavigationLink("Шрифты для профиля") { BioStyles() }
+            NavigationLink("Стилизовать и скопировать текст") { BioStyles() }
             NavigationLink("Как пользоваться") { Guide() }
         }
     }
