@@ -4,6 +4,24 @@ import WebKit
 struct Rules: Encodable {
     let feed, reels, explore, mono: Bool
 
+    var autoplay = false
+    var hideAds = true
+    var recommendations = false
+
+    var feedPath: String { recommendations ? "/" : "/?variant=following" }
+
+    @MainActor
+    func configuration() throws -> WKWebViewConfiguration {
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = autoplay ? .audio : .all
+        config.userContentController.addUserScript(WKUserScript(
+            source: try script(), injectionTime: .atDocumentStart,
+            forMainFrameOnly: true, in: .defaultClient
+        ))
+        return config
+    }
+
     func blocks(_ url: URL) -> Bool {
         guard ["instagram.com", "www.instagram.com"].contains(url.host?.lowercased()) else { return false }
         let section = url.pathComponents.dropFirst().first?.lowercased()
@@ -28,19 +46,12 @@ final class Navigator: NSObject, ObservableObject, WKNavigationDelegate {
 
     init(session: Session) {
         self.session = session
-        let config = WKWebViewConfiguration()
-        config.allowsInlineMediaPlayback = true
-        config.mediaTypesRequiringUserActionForPlayback = .all
-        let source = try? session.rules.script()
-        if let source {
-            config.userContentController.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart,
-                                                                   forMainFrameOnly: true, in: .defaultClient))
-        }
-        web = WKWebView(frame: .zero, configuration: config)
+        let config = try? session.rules.configuration()
+        web = WKWebView(frame: .zero, configuration: config ?? WKWebViewConfiguration())
         super.init()
         web.navigationDelegate = self
         web.allowsBackForwardNavigationGestures = true
-        if source != nil { open(session.path) } else { failed = true }
+        if config != nil { open(session.path) } else { failed = true }
     }
 
     func open(_ path: String) {

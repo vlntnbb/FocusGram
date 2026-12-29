@@ -16,19 +16,51 @@ struct Session: Identifiable {
     let rules: Rules
 }
 
+enum Recommendations: String, CaseIterable {
+    case show = "Показывать"
+    case pause = "Пауза на 30 дней"
+    case hide = "Всегда скрывать"
+
+    func effective(until: Date, now: Date) -> Self {
+        self == .pause && now >= until ? .show : self
+    }
+}
+
 struct Home: View {
     @AppStorage("minutes") private var minutes = 10
     @AppStorage("feed") private var feed = false
     @AppStorage("reels") private var reels = true
     @AppStorage("explore") private var explore = true
     @AppStorage("mono") private var mono = false
+    @AppStorage("autoplay") private var autoplay = false
+    @AppStorage("hideAds") private var hideAds = true
+    @AppStorage("recommendations") private var recommendations: Recommendations = .hide
+    @AppStorage("pauseUntil") private var pauseUntil = 0.0
+    @Environment(\.scenePhase) private var phase
     @State private var session: Session?
     @State private var settings = false
     @State private var finished = false
 
-    private func start(_ path: String) {
-        session = Session(path: path, end: Date().addingTimeInterval(Double(minutes * 60)),
-                          rules: Rules(feed: feed, reels: reels, explore: explore, mono: mono))
+    private var deadline: Date { Date(timeIntervalSince1970: pauseUntil) }
+
+    private var mode: Recommendations {
+        recommendations.effective(until: deadline, now: Date())
+    }
+
+    private var selection: Binding<Recommendations> {
+        Binding(get: { mode }, set: { choice in
+            if choice == .pause {
+                pauseUntil = Date().addingTimeInterval(30 * 86400).timeIntervalSince1970
+            }
+            recommendations = choice
+        })
+    }
+
+    private func start(direct: Bool) {
+        let rules = Rules(feed: feed, reels: reels, explore: explore, mono: mono,
+                          autoplay: autoplay, hideAds: hideAds, recommendations: mode == .show)
+        session = Session(path: direct ? "/direct/inbox/" : rules.feedPath,
+                          end: Date().addingTimeInterval(Double(minutes * 60)), rules: rules)
     }
 
     var body: some View {
@@ -66,14 +98,14 @@ struct Home: View {
                 }
                 Spacer(minLength: 0)
                 VStack(spacing: 12) {
-                    Button { start("/direct/inbox/") } label: {
+                    Button { start(direct: true) } label: {
                         Label("Открыть Direct", systemImage: "paperplane.fill")
                             .frame(maxWidth: .infinity, minHeight: 56).foregroundStyle(.black)
                             .background(accent, in: RoundedRectangle(cornerRadius: 18))
                     }
                     if !feed {
-                        Button { start("/") } label: {
-                            Label("Лента", systemImage: "rectangle.stack")
+                        Button { start(direct: false) } label: {
+                            Label(mode == .show ? "Лента" : "Лента подписок", systemImage: "rectangle.stack")
                                 .frame(maxWidth: .infinity, minHeight: 54).foregroundStyle(.white)
                                 .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
                         }
@@ -84,9 +116,33 @@ struct Home: View {
                       systemImage: hidden.isEmpty ? "eye" : "eye.slash").font(.footnote).foregroundStyle(.secondary)
             }.padding(24)
         }
+        .onChange(of: phase) { _, value in
+            if value == .active { recommendations = mode }
+        }
         .sheet(isPresented: $settings) {
             NavigationStack {
                 Form {
+                    Section {
+                        Toggle("Автовоспроизведение видео", isOn: $autoplay)
+                        Toggle("Скрывать рекламу", isOn: $hideAds)
+                        Picker("Рекомендации", selection: selection) {
+                            ForEach(Recommendations.allCases, id: \.self) { item in
+                                Text(item.rawValue).tag(item)
+                            }
+                        }.pickerStyle(.menu)
+                    } header: {
+                        Text("Лента и видео")
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if mode != .show {
+                                Text("Откроется лента «Подписки». Истории могут быть недоступны.")
+                            }
+                            if mode == .pause {
+                                Text("Обычная лента вернётся \(deadline.formatted(.dateTime.day().month().hour().minute().locale(Locale(identifier: "ru_RU")))).")
+                            }
+                            Text("Фильтры действуют только в FocusGram. Реклама определяется по меткам в ленте.")
+                        }
+                    }
                     Section("Скрыть разделы") {
                         Toggle("Лента", isOn: $feed)
                         Toggle("Reels", isOn: $reels)
