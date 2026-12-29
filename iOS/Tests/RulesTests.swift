@@ -51,6 +51,35 @@ final class RulesTests: XCTestCase {
     }
 
     @MainActor
+    func testSiteCannotGrantPlaybackByClickingAnotherPlayer() async throws {
+        for autoplay in [false, true] {
+            let options = Rules(feed: false, reels: true, explore: true, mono: false, autoplay: autoplay)
+            let web = WKWebView(frame: .zero, configuration: try options.configuration())
+            web.loadHTMLString("""
+                <article><video muted playsinline></video></article>
+                <article><video muted playsinline></video></article>
+                """, baseURL: URL(string: "https://www.instagram.com/?variant=following"))
+            try await expectVisible([true, true], in: web)
+            let result = try await web.callAsyncJavaScript("""
+                const [first, next] = document.querySelectorAll('video');
+                first.click();
+                next.click();
+                // A missing source keeps the native promise pending. The feed
+                // guard must reject before any work reaches the media decoder.
+                return await Promise.race([
+                    next.play().then(() => 'playing', error => error.name),
+                    new Promise(resolve => setTimeout(() => resolve('pending'), 200))
+                ]);
+                """, arguments: [:], in: nil, contentWorld: .page) as? String
+            if autoplay {
+                XCTAssertNotEqual(result, "NotAllowedError")
+            } else {
+                XCTAssertEqual(result, "NotAllowedError")
+            }
+        }
+    }
+
+    @MainActor
     func testFeedFilteringAndRecycledCards() async throws {
         let options = Rules(feed: false, reels: false, explore: false, mono: false)
         let web = WKWebView(frame: .zero, configuration: try options.configuration())

@@ -19,6 +19,14 @@ struct Rules: Encodable {
             source: try script(), injectionTime: .atDocumentStart,
             forMainFrameOnly: true, in: .defaultClient
         ))
+        if !autoplay {
+            // Instagram calls play() in the page world, outside the isolated filters.
+            let file = Bundle.main.url(forResource: "Playback", withExtension: "js")!
+            config.userContentController.addUserScript(WKUserScript(
+                source: try String(contentsOf: file, encoding: .utf8), injectionTime: .atDocumentStart,
+                forMainFrameOnly: true, in: .page
+            ))
+        }
         return config
     }
 
@@ -117,17 +125,7 @@ struct Browser: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 24) {
-                Button { close(false) } label: { Image(systemName: "xmark") }.accessibilityLabel("Закрыть")
-                Button { nav.web.goBack() } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Назад")
-                Spacer()
-                Text(timerInterval: Date.distantPast...nav.session.end, countsDown: true)
-                    .monospacedDigit().fixedSize().foregroundStyle(accent)
-                Spacer()
-                Button { nav.open("/direct/inbox/") } label: { Image(systemName: "paperplane") }.accessibilityLabel("Direct")
-                Button { nav.web.reload() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Обновить")
-            }.padding()
+        ZStack {
             if nav.failed {
                 ContentUnavailableView {
                     Label("Instagram недоступен", systemImage: "wifi.exclamationmark")
@@ -137,6 +135,13 @@ struct Browser: View {
             } else {
                 WebPage(navigator: nav).overlay { if nav.loading { ProgressView() } }
             }
+        }
+        .overlay(alignment: .top) {
+            SessionControls(end: nav.session.end,
+                            close: { close(false) },
+                            back: { nav.web.goBack() },
+                            direct: { nav.open("/direct/inbox/") },
+                            refresh: { if nav.failed { nav.open(nav.session.path) } else { nav.web.reload() } })
         }
         .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { now in
             if now >= nav.session.end { close(true) }

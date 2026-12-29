@@ -8,9 +8,29 @@ final class SessionTests: XCTestCase {
         let direct = app.buttons["Открыть Direct"]
         XCTAssertTrue(direct.waitForExistence(timeout: 8))
         direct.tap()
+        let timer = app.buttons["sessionTimer"]
         let close = app.buttons["Закрыть"]
-        XCTAssertTrue(close.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 8))
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        XCTAssertTrue(web.waitForExistence(timeout: 8))
+        XCTAssertFalse(close.exists)
+        XCTAssertLessThanOrEqual(web.frame.minY, timer.frame.minY + 1)
+        let initialHeight = web.frame.height
+        let collapsed = XCTAttachment(screenshot: app.screenshot())
+        collapsed.lifetime = .keepAlways
+        add(collapsed)
+        timer.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Обновить"].isHittable)
+        XCTAssertTrue(app.buttons["Назад"].isHittable)
+        XCTAssertTrue(app.buttons["Direct"].isHittable)
+        XCTAssertEqual(web.frame.height, initialHeight, accuracy: 1)
+        let expanded = XCTAttachment(screenshot: app.screenshot())
+        expanded.lifetime = .keepAlways
+        add(expanded)
+        timer.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+        timer.tap()
         close.tap()
         XCTAssertTrue(direct.waitForExistence(timeout: 5))
     }
