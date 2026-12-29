@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import Combine
 
 struct Rules: Encodable {
     var feed, reels, explore, mono: Bool
@@ -21,11 +22,16 @@ struct Rules: Encodable {
             forMainFrameOnly: true, in: .defaultClient
         ))
         // Intercept the site's picker and playback calls in the page's JS world.
-        let pageScripts = autoplay ? ["PostMedia"] : ["PostMedia", "Playback"]
+        var pageScripts = autoplay ? ["PostMedia"] : ["PostMedia", "Playback"]
+        let flags = ["trackLists": options.trackLists, "saveMedia": options.saveMedia, "bioFonts": options.bioFonts,
+                     "hideSeen": options.hideSeen, "hideRead": options.hideRead, "hideTyping": options.hideTyping]
+        if flags.values.contains(true) { pageScripts.append("SiteTools") }
+        let siteOptions = String(decoding: try JSONEncoder().encode(flags), as: UTF8.self)
         for name in pageScripts {
             let file = Bundle.main.url(forResource: name, withExtension: "js")!
             config.userContentController.addUserScript(WKUserScript(
                 source: try String(contentsOf: file, encoding: .utf8)
+                    .replacingOccurrences(of: "__SITE_OPTIONS__", with: siteOptions)
                     .replacingOccurrences(of: "__DOCUMENTS__", with: options.documents ? "true" : "false"),
                 injectionTime: .atDocumentStart,
                 forMainFrameOnly: true, in: .page
@@ -46,9 +52,13 @@ struct Rules: Encodable {
 
     func script() throws -> String {
         let json = String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
-        return try ["Filters", "Calm"].map { name in
+        let locked = UserDefaults.standard.stringArray(forKey: "lockedThreads") ?? []
+        let ids = String(decoding: try JSONEncoder().encode(locked), as: UTF8.self)
+        return try ["Filters", "Calm", "PrivateChats"].map { name in
             let file = Bundle.main.url(forResource: name, withExtension: "js")!
-            return try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "__RULES__", with: json)
+            return try String(contentsOf: file, encoding: .utf8)
+                .replacingOccurrences(of: "__LOCKED_THREADS__", with: ids)
+                .replacingOccurrences(of: "__RULES__", with: json)
         }.joined(separator: "\n")
     }
 }
@@ -63,8 +73,58 @@ final class Navigator: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var share: URL?
     @Published var failureMessage: String?
     var downloaded: URL?
+    var attachmentRequest: URL?
+    var exportTask: Task<Void, Never>?
     var download: WKDownload?
     var exhaustedReels = false
+    let liveTimer = LiveTimer()
+    private var currentClip: (URL, String?)?
+    private var clipPage: URL?
+
+    var currentShareURL: URL? {
+        let target = web.url == clipPage ? currentClip?.0 ?? web.url : web.url
+        return session.rules.shareURL(target)
+    }
+    private var scanning = false
+    private var lastScan = Date.distantPast
+
+    func visibleReel(at now: Date) -> (URL?, String?) {
+        guard let page = web.url, ["www.instagram.com", "instagram.com"].contains(page.host),
+              ["reel", "reels"].contains(page.pathComponents.dropFirst().first) else {
+            currentClip = nil
+            return (web.url, nil)
+        }
+        if clipPage != page { currentClip = nil; clipPage = page }
+        if !scanning && now.timeIntervalSince(lastScan) >= 0.45 {
+            scanning = true
+            lastScan = now
+            Task {
+                defer { scanning = false }
+                let result = try? await web.callAsyncJavaScript(Self.clipQuery, arguments: [:], in: nil, contentWorld: .defaultClient) as? [String]
+                guard web.url == page else { currentClip = nil; return }
+                guard let result, result.count == 2, let target = URL(string: result[0], relativeTo: page)?.absoluteURL,
+                      ReelVisit.path(for: target) != nil else { currentClip = nil; return }
+                currentClip = (target, result[1].isEmpty ? nil : String(result[1].prefix(140)))
+            }
+        }
+        return (currentClip?.0 ?? page, currentClip?.1)
+    }
+
+    static let clipQuery = #"""
+        const area = video => {
+            const r = video.getBoundingClientRect();
+            return Math.max(0, Math.min(innerHeight,r.bottom)-Math.max(0,r.top)) *
+                   Math.max(0, Math.min(innerWidth,r.right)-Math.max(0,r.left));
+        };
+        const v = [...document.querySelectorAll('video')].filter(v => area(v) > 4000).sort((a,b) => area(b)-area(a))[0];
+        if (!v) return [];
+        for (let parent = v.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+            if (parent.querySelectorAll('video').length > 1) break;
+            const link = parent.querySelector('a[href^="/reel/"],a[href^="/reels/"]');
+            if (link) return [link.pathname, v.getAttribute('aria-label') || parent.querySelector('h2,[data-testid="caption"]')?.textContent?.trim().slice(0,140) || ''];
+        }
+        return [location.pathname, v.getAttribute('aria-label') || ''];
+        """#
     private var prepared = false
 
     init(session: Session) {
@@ -103,16 +163,20 @@ final class Navigator: NSObject, ObservableObject, WKNavigationDelegate {
         if failed || web.url == nil { open(session.path) } else { web.reload() }
     }
 
-    func restrictReels() {
-        exhaustedReels = true
+    func refreshScripts() {
         var limited = session.rules
-        limited.reels = true
+        limited.reels = exhaustedReels || limited.reels
         if let config = try? limited.configuration() {
             let scripts = web.configuration.userContentController
             scripts.removeAllUserScripts()
             for script in config.userContentController.userScripts { scripts.addUserScript(script) }
         }
-        open(limited.fallback)
+    }
+
+    func restrictReels() {
+        exhaustedReels = true
+        refreshScripts()
+        open(session.rules.fallback)
     }
 
     func open(_ path: String) {
@@ -125,13 +189,25 @@ final class Navigator: NSObject, ObservableObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard action.targetFrame?.isMainFrame != false else { return decisionHandler(.allow) }
+        let pending = attachmentRequest
+        attachmentRequest = nil
+        if let blob = action.request.url, MediaExport.localBlob(blob, page: web.url),
+           action.navigationType == .linkActivated, session.rules.options.documents,
+           web.url?.path.hasPrefix("/direct/t/") == true {
+            decisionHandler(.cancel)
+            export(blob, document: true)
+            return
+        }
         guard let url = action.request.url, url.scheme == "https", let host = url.host?.lowercased() else {
             return decisionHandler(.cancel)
         }
-        if action.shouldPerformDownload && action.navigationType == .linkActivated &&
-            session.rules.options.documents && isAttachment(url) {
-            decisionHandler(.download)
-            return
+        if (action.navigationType == .linkActivated || pending == url) && session.rules.options.documents && isAttachment(url) {
+            if action.shouldPerformDownload { decisionHandler(.download); return }
+            if ["cdninstagram.com", "fbcdn.net"].contains(where: { host == $0 || host.hasSuffix("." + $0) }) {
+                decisionHandler(.download)
+                return
+            }
+            attachmentRequest = url
         }
         if session.rules.blocks(url) || (exhaustedReels && ["reel", "reels"].contains(url.pathComponents.dropFirst().first)) {
             decisionHandler(.cancel)
@@ -184,6 +260,8 @@ struct Browser: View {
     let close: (String?) -> Void
     @StateObject private var chats = ChatAccess()
     @State private var sharing = false
+    @State private var readingThread = false
+    @State private var lastChatURL: URL?
     @State private var comparison: FollowSource?
     @EnvironmentObject private var access: Access
     @State private var last: Date?
@@ -203,7 +281,7 @@ struct Browser: View {
     private var options: Options { nav.session.rules.options }
 
     private func shareLink() {
-        if let link = nav.session.rules.shareURL(nav.web.url) {
+        if let link = nav.currentShareURL {
             nav.share = link
         } else { notice = "Открой пост, историю или профиль" }
     }
@@ -217,10 +295,27 @@ struct Browser: View {
         close(message)
     }
 
+    private func checkChat() {
+        guard !readingThread, let page = nav.web.url, ChatAccess.route(page) == "inbox" else { return }
+        readingThread = true
+        Task {
+            defer { readingThread = false }
+            let id = try? await nav.web.callAsyncJavaScript("return window.focusGramThread?.() || ''",
+                                                           arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+            guard let id, nav.web.url == page else { return }
+            if id.isEmpty { chats.visit(page) }
+            else if id.range(of: "^[0-9A-Za-z_-]{1,80}$", options: .regularExpression) != nil {
+                chats.visit(URL(string: "https://www.instagram.com/direct/t/" + id + "/"))
+            }
+        }
+    }
+
     private func tick(_ now: Date) {
         guard !ended else { return }
+        if phase == .active { checkChat() }
         if let start = last {
-            activity.record(from: start, to: min(now, nav.session.end), url: nav.web.url, keepHistory: options.history)
+            let (page, title) = nav.visibleReel(at: now)
+            activity.record(from: start, to: min(now, nav.session.end), url: page, keepHistory: options.history, title: title)
         }
         last = phase == .active ? now : nil
         let left = activity.remaining(at: now, limit: options.daily)
@@ -228,18 +323,22 @@ struct Browser: View {
         if now >= nav.session.end { finish("Время вышло"); return }
         let midnight = Calendar.current.dateInterval(of: .day, for: now)!.end
         let end = left.isFinite && left < midnight.timeIntervalSince(now) ? min(nav.session.end, now.addingTimeInterval(left)) : nav.session.end
-        if abs(visibleEnd.timeIntervalSince(end)) > 0.25 { visibleEnd = end }
-        if options.reelLimit > 0 && !nav.session.rules.reels && !nav.exhaustedReels &&
-            activity.usage(now).reels >= Double(options.reelLimit * 60) {
+        if abs(visibleEnd.timeIntervalSince(end)) > 0.25 {
+            visibleEnd = end
+            if options.liveTimer { try? nav.liveTimer.show(end: end) }
+        }
+        let spent = options.reelLimit > 0 && activity.usage(now).reels >= Double(options.reelLimit * 60)
+        let sessionSpent = options.reelSession > 0 && (activity.resume?.reels ?? 0) >= Double(options.reelSession * 60)
+        if !nav.session.rules.reels && !nav.exhaustedReels && (spent || sessionSpent) {
             nav.restrictReels()
-            notice = "Лимит Reels на сегодня исчерпан"
+            notice = spent ? "Лимит Reels на сегодня исчерпан" : "Лимит Reels на этот сеанс исчерпан"
         } else if options.reminders && now >= nextReminder {
             nextReminder = now.addingTimeInterval(300)
             notice = "Осталось \(Activity.duration(end.timeIntervalSince(now)))"
         }
     }
 
-    var body: some View {
+    private var page: some View {
         ZStack {
             if nav.failed {
                 ContentUnavailableView {
@@ -252,7 +351,7 @@ struct Browser: View {
             }
         }
         .overlay(alignment: .top) {
-            SessionControls(end: visibleEnd,
+            SessionControls(end: visibleEnd, reelCount: activity.resume?.visited.count ?? 0,
                             close: { tick(.now); finish(nil) },
                             back: { nav.web.goBack() },
                             direct: options.hideDirect ? nil : { nav.open("/direct/inbox/") },
@@ -275,9 +374,17 @@ struct Browser: View {
                 Color.black.ignoresSafeArea()
             }
         }
-        .onReceive(nav.web.publisher(for: \.url)) { url in
+    }
+
+    private var guardedPage: some View {
+        page
+        .onReceive(nav.web.publisher(for: \.url).removeDuplicates()) { url in
+            guard url != lastChatURL else { return }
+            lastChatURL = url
             chats.visit(url)
-            if chats.covered {
+        }
+        .onChange(of: chats.covered) { _, covered in
+            if covered {
                 nav.web.endEditing(true)
                 nav.web.pauseAllMediaPlayback()
                 nav.share = nil
@@ -287,9 +394,16 @@ struct Browser: View {
         .onChange(of: chats.failure) { _, failed in
             if failed && !chats.covered { notice = "Доступ не подтверждён" }
         }
-        .onChange(of: chats.conversations) { _, _ in
+        .onChange(of: chats.conversations) { _, keys in
+            nav.refreshScripts()
+            nav.web.callAsyncJavaScript("window.focusGramLocks?.(ids)", arguments: ["ids": Array(keys)],
+                                        in: nil, in: .defaultClient, completionHandler: nil)
             notice = chats.protected ? "Блокировка чата включена" : "Блокировка чата снята"
         }
+    }
+
+    private var content: some View {
+        guardedPage
         .confirmationDialog("Поделиться", isPresented: $sharing) {
             Button("Отправить ссылку") { shareLink() }
             if FollowSource.key(nav.web.url) != nil {
@@ -315,7 +429,17 @@ struct Browser: View {
                     }
             }
         }
-        .onAppear { tick(.now) }
+    }
+
+    var body: some View {
+        content
+        .onAppear {
+            tick(.now)
+            if options.liveTimer && !ended {
+                do { try nav.liveTimer.show(end: visibleEnd) }
+                catch { notice = "Не удалось показать таймер на экране блокировки" }
+            }
+        }
         .onDisappear {
             if !ended {
                 if options.notifyEnd { Reminders.cancel() }
@@ -339,7 +463,10 @@ struct Browser: View {
         }
         .sheet(item: $comparison) { source in
             NavigationStack {
-                FollowComparison(source: source).toolbar { Button("Готово") { comparison = nil } }
+                Group {
+                    if let report = source.report { ReportView(report: report, canSave: true) }
+                    else { FollowComparison(source: source) }
+                }.toolbar { Button("Готово") { comparison = nil } }
             }
         }
         .sheet(isPresented: Binding(get: { nav.share != nil }, set: { if !$0 { nav.share = nil } }),

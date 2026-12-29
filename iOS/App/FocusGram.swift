@@ -1,7 +1,14 @@
 import SwiftUI
 
+final class OrientationDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Preferences().value.rotation ? .allButUpsideDown : .portrait
+    }
+}
+
 @main
 struct FocusGram: App {
+    @UIApplicationDelegateAdaptor(OrientationDelegate.self) private var orientation
     @StateObject private var access = Access()
     @Environment(\.scenePhase) private var phase
 
@@ -11,8 +18,14 @@ struct FocusGram: App {
                 if access.required && !access.unlocked { LockScreen(access: access) }
                 else { Home() }
             }.environmentObject(access).tint(accent).preferredColorScheme(.dark)
-        }.onChange(of: phase) { _, value in
-            if value == .background && access.required { access.lock() }
+        }
+        .backgroundTask(.appRefresh(InboxRefresh.id)) { await InboxRefresh.check() }
+        .onChange(of: phase) { _, value in
+            if value == .background {
+                if access.required { access.lock() }
+                let options = Preferences().value
+                if options.dmAlerts && !options.hideDirect { InboxRefresh.schedule(enabled: true) }
+            }
         }
     }
 }
@@ -57,6 +70,9 @@ struct Home: View {
     @State private var pending: String?
     @State private var approved = false
     @State private var requestedPath: String?
+    @AppStorage("showTimerTip") private var showTip = true
+    @Environment(\.verticalSizeClass) private var vertical
+    private var compact: Bool { vertical == .compact }
 
     private var options: Options { preferences.value }
     private var hideFeed: Bool { feed || options.minimal }
@@ -89,6 +105,7 @@ struct Home: View {
 
     private func start(_ path: String, afterGate: Bool = false) {
         let now = Date()
+        activity.expireSession(at: now, cooldown: options.cooldown)
         if activity.remaining(at: now, limit: options.daily) <= 0 {
             message = "Дневной лимит исчерпан. Новый отсчёт начнётся в полночь."
             return
@@ -102,7 +119,8 @@ struct Home: View {
             return
         }
         let end = now.addingTimeInterval(Double(minutes * 60))
-        activity.start(now)
+        LiveTimer.removeExpired(except: nil)
+        activity.start(now, path: path, end: end)
         session = Session(path: path, end: end, rules: rules)
         if options.notifyEnd { Reminders.schedule(until: end) }
     }
@@ -151,12 +169,15 @@ struct Home: View {
                     }.accessibilityLabel("Настройки")
                 }
                 Spacer(minLength: 0)
-                Text("Время на Instagram").font(.headline).foregroundStyle(.secondary)
+                if !compact { Text("Время на Instagram").font(.headline).foregroundStyle(.secondary) }
                 Menu {
                     Picker("Длительность", selection: $minutes) {
                         ForEach(1...30, id: \.self) { Text("\($0) мин").tag($0) }
                     }
-                } label: { durationRing }
+                } label: {
+                    if compact { Label("\(minutes) мин", systemImage: "chevron.down") }
+                    else { durationRing }
+                }
                     .accessibilityLabel("Длительность сеанса")
                     .accessibilityValue("\(minutes) мин")
                 HStack {
@@ -168,6 +189,12 @@ struct Home: View {
                         }.accessibilityLabel("\(value) минут")
                     }
                 }
+                if showTip && !compact {
+                    Button { showTip = false } label: {
+                        Label("Нажми на круг для выбора 1–30 минут", systemImage: "xmark.circle")
+                            .font(.caption).foregroundStyle(.white.opacity(0.7))
+                    }
+                }
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let wait = activity.wait(at: context.date, options: options)
                     let left = activity.remaining(at: context.date, limit: options.daily)
@@ -177,7 +204,24 @@ struct Home: View {
                         .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                VStack(spacing: 12) {
+                if let resume = activity.resume, session == nil {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        if resume.end > context.date {
+                            Button("Продолжить сеанс · " + Activity.duration(resume.end.timeIntervalSince(context.date))) {
+                                guard resume.end > .now, activity.remaining(at: .now, limit: options.daily) > 0 else {
+                                    activity.finish(at: min(.now, resume.end), cooldown: options.cooldown)
+                                    return
+                                }
+                                let path = resume.direct || hideFeed ? rules.fallback : rules.feedPath
+                                session = Session(path: path, end: resume.end, rules: rules)
+                            }
+                        } else {
+                            Color.clear.frame(height: 0).onAppear { activity.expireSession(at: .now, cooldown: options.cooldown) }
+                        }
+                    }
+                }
+                let stack = compact ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
+                stack {
                     launchButton(primary, primary: true)
                     if !hideFeed && !options.hideDirect {
                         launchButton(primary == .direct ? .feed : .direct, primary: false)
@@ -186,6 +230,13 @@ struct Home: View {
                 Label(hidden.isEmpty ? "Все разделы доступны" : "Скрыто · " + hidden.joined(separator: ", "),
                       systemImage: hidden.isEmpty ? "eye" : "eye.slash").font(.footnote).foregroundStyle(.secondary)
             }.padding(.horizontal, 24).padding(.vertical, 16)
+                .accessibilityHidden(session != nil)
+        }
+        .onAppear {
+            if session == nil {
+                activity.expireSession(at: .now, cooldown: options.cooldown)
+                LiveTimer.removeExpired(except: options.liveTimer ? activity.resume?.end : nil)
+            }
         }
         .onChange(of: phase) { _, value in
             if value == .active { recommendations = mode }

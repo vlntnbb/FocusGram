@@ -1,4 +1,5 @@
 import SwiftUI
+import CryptoKit
 
 struct DayUsage: Codable {
     var seconds: TimeInterval = 0
@@ -10,6 +11,7 @@ struct DayUsage: Codable {
 struct ReelVisit: Identifiable, Codable {
     let path: String
     let time: Date
+    var title: String? = nil
     var id: String { path }
 
     static func path(for url: URL?) -> String? {
@@ -21,18 +23,27 @@ struct ReelVisit: Identifiable, Codable {
     }
 }
 
+struct ResumePoint: Codable {
+    let end: Date
+    let direct: Bool
+    var visited = Set<Data>()
+    var reels: TimeInterval = 0
+}
+
 final class Activity: ObservableObject {
     private let defaults: UserDefaults
     private let calendar: Calendar
     @Published private(set) var days: [String: DayUsage]
     @Published private(set) var history: [ReelVisit]
     @Published private var nextStart: Date
+    @Published private(set) var resume: ResumePoint?
     private var lastSave = Date.distantPast
     private var currentReel: String?
 
     init(defaults: UserDefaults = .standard, calendar: Calendar = .autoupdatingCurrent) {
         self.defaults = defaults
         self.calendar = calendar
+        resume = try? JSONDecoder().decode(ResumePoint.self, from: defaults.data(forKey: "resume") ?? Data())
         days = (try? JSONDecoder().decode([String: DayUsage].self, from: defaults.data(forKey: "days") ?? Data())) ?? [:]
         history = (try? JSONDecoder().decode([ReelVisit].self, from: defaults.data(forKey: "reelVisits") ?? Data())) ?? []
         nextStart = defaults.object(forKey: "nextStart") as? Date ?? .distantPast
@@ -53,29 +64,48 @@ final class Activity: ObservableObject {
         options.cooldown > 0 ? max(0, nextStart.timeIntervalSince(date)) : 0
     }
 
-    func start(_ date: Date) {
+    func expireSession(at now: Date, cooldown: Int) {
+        if let resume, resume.end <= now { finish(at: resume.end, cooldown: cooldown) }
+    }
+
+    private func discardResume() {
+        resume = nil
+        defaults.removeObject(forKey: "resume")
+    }
+
+    func start(_ date: Date, path: String = "/", end: Date? = nil) {
+        resume = end.map { ResumePoint(end: $0, direct: path.hasPrefix("/direct/")) }
         currentReel = nil
         days[key(date), default: DayUsage()].starts += 1
         save(date)
     }
 
     func finish(at date: Date, cooldown: Int) {
+        discardResume()
         nextStart = date.addingTimeInterval(Double(cooldown * 60))
         defaults.set(nextStart, forKey: "nextStart")
         save(date)
     }
 
-    func record(from start: Date, to end: Date, url: URL?, keepHistory: Bool) {
+    func record(from start: Date, to end: Date, url: URL?, keepHistory: Bool, title: String? = nil) {
         guard start < end else { return }
         let reel = ReelVisit.path(for: url)
         let viewing = reel != nil || (url?.path == "/reels" && ["www.instagram.com", "instagram.com"].contains(url?.host))
         if let reel, reel != currentReel {
+            resume?.visited.insert(Data(SHA256.hash(data: Data(reel.utf8))))
             days[key(start), default: DayUsage()].count += 1
             if keepHistory {
-                history = [ReelVisit(path: reel, time: start)] + history.filter { $0.path != reel }.prefix(99)
+                let last = history.first { $0.path == reel }
+                let visit = ReelVisit(path: reel, time: start, title: title ?? last?.title)
+                history = [visit] + history.filter { $0.path != reel }.prefix(999)
                 defaults.set(try? JSONEncoder().encode(history), forKey: "reelVisits")
             }
         }
+        if keepHistory, let reel, let title, history.first?.path == reel, history.first?.title == nil {
+            history[0].title = title
+            defaults.set(try? JSONEncoder().encode(history), forKey: "reelVisits")
+        }
+        if viewing { resume?.reels += end.timeIntervalSince(start) }
         currentReel = reel
         var cursor = start
         while cursor < end, let midnight = calendar.dateInterval(of: .day, for: cursor)?.end {
@@ -88,6 +118,11 @@ final class Activity: ObservableObject {
         if end.timeIntervalSince(lastSave) >= 5 { save(end) }
     }
 
+    func removeVisits(in month: Date) {
+        history.removeAll { calendar.isDate($0.time, equalTo: month, toGranularity: .month) }
+        defaults.set(try? JSONEncoder().encode(history), forKey: "reelVisits")
+    }
+
     func clearHistory() {
         history = []
         defaults.removeObject(forKey: "reelVisits")
@@ -97,6 +132,7 @@ final class Activity: ObservableObject {
         let oldest = key(calendar.date(byAdding: .day, value: -29, to: now)!)
         days = days.filter { $0.key >= oldest }
         defaults.set(try? JSONEncoder().encode(days), forKey: "days")
+        if let resume { defaults.set(try? JSONEncoder().encode(resume), forKey: "resume") }
         lastSave = now
     }
 
@@ -132,13 +168,19 @@ struct ActivityView: View {
                     Section {
                         NavigationLink("История Reels") {
                             List {
-                                ForEach(activity.history) { visit in
-                                    Button { open(visit.path) } label: {
-                                        VStack(alignment: .leading) {
-                                            Text(visit.path)
-                                            Text(visit.time.formatted()).font(.footnote).foregroundStyle(.secondary)
+                                let months = Set(activity.history.compactMap { Calendar.current.dateInterval(of: .month, for: $0.time)?.start })
+                                ForEach(months.sorted(by: >), id: \.self) { month in
+                                    Section(month.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "ru_RU")))) {
+                                        ForEach(activity.history.filter { Calendar.current.isDate($0.time, equalTo: month, toGranularity: .month) }) { visit in
+                                            Button { open(visit.path) } label: {
+                                                VStack(alignment: .leading) {
+                                                    Text(visit.title ?? visit.path).lineLimit(2)
+                                                    Text(visit.time.formatted()).font(.footnote).foregroundStyle(.secondary)
+                                                }
+                                            }.disabled(!allowReels)
                                         }
-                                    }.disabled(!allowReels)
+                                        Button("Удалить за месяц", role: .destructive) { activity.removeVisits(in: month) }
+                                    }
                                 }
                                 Button("Очистить историю", role: .destructive) { activity.clearHistory() }
                             }.navigationTitle("История Reels")
@@ -168,7 +210,7 @@ struct ActivityView: View {
                         }.padding(.vertical, 3)
                     }
                 } footer: {
-                    Text("Учитывается время активного окна Instagram в FocusGram. Данные за 30 дней хранятся на iPhone. Счётчик Reels учитывает переходы по адресам роликов.")
+                    Text("Учитывается время активного окна Instagram в FocusGram. Данные за 30 дней хранятся на iPhone. Счётчик учитывает видимые ролики с доступным адресом.")
                 }
             }.navigationTitle("Статистика").toolbar { Button("Готово") { dismiss() } }
         }

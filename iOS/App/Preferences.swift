@@ -6,7 +6,18 @@ enum StartPage: String, Codable, CaseIterable {
     case direct = "Direct", feed = "Лента", following = "Подписки", favorites = "Избранное"
 }
 
+struct GrayPeriod: Codable, Identifiable {
+    var id = UUID()
+    var enabled = true
+    var from = 12 * 60
+    var until = 14 * 60
+}
+
 struct Options: Codable {
+    var periods: [GrayPeriod] = []
+    var liveTimer = false, dmAlerts = false, bioFonts = false, rotation = false
+    var reelSession = 0
+    var trackLists = false, dmPreview = false
     var minimal = false, stories = false, direct = false, shop = false, notes = false
     var likes = false, followers = false, blurFeed = false, blurExplore = false, blurReels = false
     var hold = false, singleReel = false, documents = false, storySearch = false
@@ -56,6 +67,12 @@ final class Access: ObservableObject {
         busy = false
     }
 
+    func acceptPIN(_ value: String) -> Bool {
+        guard !busy, required, LocalPIN.app.verify(value) else { return false }
+        unlocked = true
+        return true
+    }
+
     func authenticate(enable: Bool? = nil) {
         guard !busy else { return }
         busy = true
@@ -68,6 +85,7 @@ final class Access: ObservableObject {
                     localizedReason: "Подтвердите доступ к FocusGram"), context === request else { return }
                 if let enable {
                     UserDefaults.standard.set(enable, forKey: "appLock")
+                    if enable { InboxRefresh.clearNotification() }
                     required = enable
                 }
                 unlocked = true
@@ -86,6 +104,7 @@ struct LockScreen: View {
             VStack(spacing: 24) {
                 Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(accent)
                 Text("FocusGram").font(.title.bold())
+                PINEntry(scope: .app, unlock: access.acceptPIN)
                 Button("Разблокировать") { access.authenticate() }
                     .buttonStyle(.borderedProminent).foregroundStyle(.black).disabled(access.busy)
                 if access.failure { Text("Проверь код-пароль в настройках iPhone.").font(.footnote) }

@@ -68,6 +68,12 @@ final class ChatAccess: ObservableObject {
         }
     }
 
+    func acceptPIN(_ value: String) -> Bool {
+        guard !busy, covered, LocalPIN.direct.verify(value) else { return false }
+        granted = current
+        return true
+    }
+
     func unlock() {
         authenticate { self.granted = self.current }
     }
@@ -75,6 +81,7 @@ final class ChatAccess: ObservableObject {
     func toggleInbox() {
         authenticate {
             self.all.toggle()
+            if self.all { InboxRefresh.clearNotification() }
             self.store.set(self.all, forKey: "lockInbox")
         }
     }
@@ -83,7 +90,7 @@ final class ChatAccess: ObservableObject {
         guard let key = current, key != "inbox" else { return }
         authenticate {
             if self.conversations.contains(key) { self.conversations.remove(key) }
-            else { self.conversations.insert(key) }
+            else { self.conversations.insert(key); InboxRefresh.clearNotification() }
             self.granted = key
             self.store.set(Array(self.conversations), forKey: "lockedThreads")
         }
@@ -107,6 +114,7 @@ struct ChatCover: View {
             VStack(spacing: 20) {
                 Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(accent)
                 Text(chats.all ? "Direct заблокирован" : "Чат заблокирован").font(.title2.bold())
+                PINEntry(scope: .direct, unlock: chats.acceptPIN).id(chats.current)
                 Button("Разблокировать") { chats.unlock() }.disabled(chats.busy)
                     .buttonStyle(.borderedProminent).foregroundStyle(.black)
                 Button("Закрыть", action: close)

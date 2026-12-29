@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SessionControls: View {
     let end: Date
+    let reelCount: Int
     let close, back: () -> Void
     let direct: (() -> Void)?
     let refresh: () -> Void
@@ -51,6 +52,11 @@ struct SessionControls: View {
                     })
                 .offset(x: x)
                 if expanded {
+                    if reelCount > 0 {
+                        Text("Reels за сеанс · \(reelCount)").font(.caption.bold()).foregroundStyle(accent)
+                            .padding(.horizontal, 12).padding(.vertical, 5).background(.black.opacity(0.9), in: Capsule())
+                            .offset(x: CGFloat(position) * max(0, area.size.width / 2 - 128))
+                    }
                     HStack(spacing: 2) {
                         control("chevron.left", "Назад", back)
                         control("arrow.clockwise", "Обновить", refresh)

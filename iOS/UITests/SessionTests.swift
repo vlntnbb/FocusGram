@@ -88,9 +88,12 @@ final class SessionTests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Время и паузы"].tap()
         XCTAssertTrue(app.switches["Уведомить об окончании"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.switches["Таймер на экране блокировки"].firstMatch.exists)
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Конфиденциальность"].tap()
         XCTAssertTrue(app.switches["Блокировка всего Direct"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["PIN Direct"].exists)
+        XCTAssertTrue(app.buttons["PIN приложения"].exists)
     }
 
     @MainActor
@@ -108,7 +111,11 @@ final class SessionTests: XCTestCase {
         let timer = app.buttons["sessionTimer"]
         XCTAssertFalse(timer.exists)
         XCTAssertTrue(timer.waitForExistence(timeout: 10))
+        // The timer enters the accessibility tree while the full-screen cover is sliding in.
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(timer.isHittable)
         timer.tap()
+        XCTAssertTrue(app.buttons["Закрыть"].waitForExistence(timeout: 3))
         app.buttons["Закрыть"].tap()
         XCTAssertTrue(direct.waitForExistence(timeout: 6))
         direct.tap()

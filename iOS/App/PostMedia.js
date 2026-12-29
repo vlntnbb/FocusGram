@@ -5,7 +5,7 @@
         if (!(input instanceof HTMLInputElement) || input.type !== 'file') return;
         const path = location.pathname;
         if (__DOCUMENTS__ && /^\/direct\/t\//i.test(path) && !input.hasAttribute('capture') &&
-            /^image\//i.test(input.accept) && !/avatar|profile/i.test(input.name)) {
+            /^(image|video|audio)\//i.test(input.accept) && !/avatar|profile/i.test(input.name)) {
             input.accept = '*/*';
             return;
         }

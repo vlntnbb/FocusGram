@@ -57,6 +57,8 @@
         .replace(/[\u200b-\u200f\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim();
 
     function filtered(card) {
+        if (rules.hideAds && (card.matches('[data-sponsored="true"],[data-ad-id]') ||
+            card.querySelector('header [data-testid="sponsored-label"],[data-testid="ad-badge"]'))) return true;
         if (rules.hideAds && adLabels.has(normalize(card.getAttribute('aria-label')))) return true;
         if (rules.hideAds && card.querySelector('a[href^="/ads/"], a[href^="/ad_"], a[href^="https://ads.instagram.com/"]')) return true;
         // Some web layouts omit <header>. Bound the fallback to the author row
@@ -201,9 +203,8 @@
         }
         const now = new Date();
         const minute = now.getHours() * 60 + now.getMinutes();
-        const {from, until} = options;
-        const scheduled = options.scheduled && (from < until ? minute >= from && minute < until :
-            from > until && (minute >= from || minute < until));
+        const scheduled = options.scheduled && [options, ...options.periods].some(({from, until, enabled}) =>
+            enabled !== false && (from < until ? minute >= from && minute < until : from > until && (minute >= from || minute < until)));
         document.documentElement?.toggleAttribute('data-fg-mono', rules.mono || scheduled);
         document.documentElement?.toggleAttribute('data-fg-inbox-page', /^\/direct(\/inbox)?\/?$/.test(path));
         if (!style.isConnected && document.documentElement) document.documentElement.append(style);

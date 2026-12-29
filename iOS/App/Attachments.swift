@@ -18,15 +18,19 @@ extension Navigator: WKDownloadDelegate {
     }
 
     func isAttachment(_ url: URL) -> Bool {
-        Self.trustedFile(url) && web.url?.path.hasPrefix("/direct/t/") == true
+        guard let page = web.url, page.scheme == "https", page.path.hasPrefix("/direct/t/"),
+              ChatAccess.route(page) != nil else { return false }
+        return Self.trustedFile(url)
     }
 
     func saveVisibleMedia() {
-        guard session.rules.options.saveMedia, let page = session.rules.shareURL(web.url),
+        guard session.rules.options.saveMedia, let page = currentShareURL,
               ["reel", "reels", "p", "stories"].contains(page.pathComponents.dropFirst().first) else {
             failureMessage = "Открой отдельный пост, ролик или историю"
             return
         }
+        let code = page.pathComponents.dropFirst(2).first ?? ""
+        let post = (try? JSONEncoder().encode(code)).map { String(decoding: $0, as: UTF8.self) } ?? "\"\""
         let source = """
             (() => {
                 const area = node => {
@@ -37,17 +41,30 @@ extension Navigator: WKDownloadDelegate {
                 const nodes = Array.from(document.querySelectorAll('video,img')).filter(node =>
                     area(node) > 16000 && getComputedStyle(node).visibility === 'visible');
                 const best = nodes.sort((a,b) => area(b) - area(a))[0];
-                return best?.currentSrc || best?.src || '';
+                if (!best) return '';
+                const src = best.currentSrc || best.src || '';
+                if (best.tagName === 'VIDEO' && (!src || src.startsWith('blob:'))) {
+                    const code = \(post);
+                    return best.querySelector('source[src^="https:"]')?.src ||
+                        window.__fgVideo?.(code) || document.querySelector('meta[property="og:video"]')?.content || src;
+                }
+                return src;
             })()
             """
         web.evaluateJavaScript(source) { [weak self] value, _ in
-            guard let self, self.download == nil, self.downloaded == nil, self.session.rules.shareURL(self.web.url) == page else { return }
+            guard let self, self.download == nil, self.downloaded == nil, self.currentShareURL == page else { return }
+            if let raw = value as? String, let address = URL(string: raw),
+               MediaExport.localBlob(address, page: self.web.url) ||
+               (Self.trustedFile(address) && address.pathExtension.lowercased() == "m3u8") {
+                self.export(address, document: false)
+                return
+            }
             guard let string = value as? String, let file = URL(string: string), Self.trustedFile(file) else {
                 self.failureMessage = "Нет прямой ссылки на файл"
                 return
             }
             self.web.startDownload(using: URLRequest(url: file)) { [weak self] transfer in
-                guard let self, self.download == nil, self.session.rules.shareURL(self.web.url) == page else {
+                guard let self, self.download == nil, self.currentShareURL == page else {
                     transfer.cancel()
                     return
                 }
@@ -57,8 +74,59 @@ extension Navigator: WKDownloadDelegate {
         }
     }
 
+    func export(_ address: URL, document: Bool) {
+        guard exportTask == nil, downloaded == nil, download == nil else { return }
+        let page = web.url
+        failureMessage = "Подготовка файла…"
+        exportTask = Task {
+            defer { exportTask = nil }
+            do {
+                let file: URL
+                if address.scheme == "blob" {
+                    file = try await MediaExport.copyBlob(address, from: web, document: document)
+                } else {
+                    file = try await MediaExport.exportStream(address)
+                }
+                guard !Task.isCancelled, web.url == page else {
+                    try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+                    return
+                }
+                downloaded = file
+                share = file
+            } catch {
+                failureMessage = "Не удалось сохранить файл. Проверь формат и размер до 100 МБ."
+            }
+        }
+    }
+
+    static func shouldDownload(_ response: URLResponse, canDisplay: Bool) -> Bool {
+        guard let reply = response as? HTTPURLResponse, (200...299).contains(reply.statusCode) else { return false }
+        let disposition = reply.value(forHTTPHeaderField: "Content-Disposition")?.lowercased()
+        return disposition?.hasPrefix("attachment") == true || !canDisplay ||
+            ["application/octet-stream", "application/pdf", "application/zip"].contains(reply.mimeType)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        guard response.isForMainFrame, let url = response.response.url, url == attachmentRequest,
+              isAttachment(url), Self.shouldDownload(response.response, canDisplay: response.canShowMIMEType) else {
+            decisionHandler(.allow)
+            return
+        }
+        attachmentRequest = nil
+        decisionHandler(.download)
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        start(transfer: download)
+    }
+
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
-        guard self.download == nil && downloaded == nil else { download.cancel(); return }
+        start(transfer: download)
+    }
+
+    private func start(transfer download: WKDownload) {
+        guard self.download == nil && downloaded == nil && exportTask == nil else { download.cancel(); return }
         self.download = download
         download.delegate = self
     }
@@ -69,16 +137,14 @@ extension Navigator: WKDownloadDelegate {
         let type = response.mimeType ?? ""
         let media = session.rules.options.saveMedia && (type.hasPrefix("image/") || type.hasPrefix("video/"))
         guard let url = response.url, Self.trustedFile(url), media || isAttachment(url), !name.isEmpty, !name.hasPrefix("."),
-              response.expectedContentLength <= 100_000_000 else {
+              response.expectedContentLength <= Int64(MediaExport.maxBytes) else {
             completionHandler(nil)
             self.download = nil
             failureMessage = "Файл недоступен или слишком большой"
             return
         }
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-            let file = directory.appendingPathComponent(name)
+            let file = try MediaExport.destination(name)
             downloaded = file
             completionHandler(file)
         } catch {
@@ -91,7 +157,13 @@ extension Navigator: WKDownloadDelegate {
     func downloadDidFinish(_ download: WKDownload) {
         guard self.download === download else { return }
         self.download = nil
-        share = downloaded
+        guard let file = downloaded, let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              (1...MediaExport.maxBytes).contains(size) else {
+            removeFile()
+            failureMessage = "Файл недоступен или слишком большой"
+            return
+        }
+        share = file
     }
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
@@ -109,6 +181,8 @@ extension Navigator: WKDownloadDelegate {
     }
 
     func cleanup() {
+        liveTimer.stop()
+        exportTask?.cancel()
         download?.cancel()
         download = nil
         removeFile()

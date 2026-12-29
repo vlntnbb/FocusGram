@@ -33,15 +33,17 @@ struct FocusSettings: View {
             Section {
                 picker("На день", $options.daily, [5, 10, 15, 20, 30, 45, 60, 90, 120, 180])
                 picker("Reels в день", $options.reelLimit, Array(1...30))
+                picker("Reels за сеанс", $options.reelSession, Array(1...30))
                 picker("Между сеансами", $options.cooldown, [1, 3, 5, 10, 15, 30, 60])
             } footer: {
-                Text("Лимиты действуют до полуночи. Учитывается время на экране. Когда закончатся минуты Reels, остальные разделы останутся доступны.")
+                Text("Дневные лимиты сбрасываются в полночь. При исчерпании лимита Reels остальные разделы останутся доступны.")
             }
             Section("Перед входом") {
                 picker("Дыхательная пауза", $options.breathing, [5, 10, 15, 20, 30, 60], "с")
                 picker("Набрать слова", $options.words, [1, 3, 5, 10], "шт.")
             }
             Section {
+                Toggle("Таймер на экране блокировки", isOn: $options.liveTimer)
                 Toggle("Напоминать каждые 5 минут", isOn: $options.reminders)
                 Toggle("Уведомить об окончании", isOn: Binding(get: { options.notifyEnd }, set: { enabled in
                     if !enabled { options.notifyEnd = false; Reminders.cancel(); return }
@@ -95,7 +97,7 @@ struct FocusSettings: View {
                 Toggle("Сохранять историю Reels", isOn: $options.history)
                     .onChange(of: options.history) { _, enabled in if !enabled { activity.clearHistory() } }
             } footer: {
-                Text("Поиск работает по загруженным историям и именам зрителей. В статистике сохраняются до 100 ссылок на ролики. Отключение истории удалит ссылки.")
+                Text("Поиск работает по загруженным историям и именам зрителей. В статистике сохраняются до 1000 ссылок на ролики. Отключение истории удалит ссылки.")
             }
         }.navigationTitle("Разделы и фильтры")
     }
@@ -105,25 +107,51 @@ struct FocusSettings: View {
             Section {
                 Toggle("Блокировка FocusGram", isOn: Binding(get: { access.required }, set: { access.authenticate(enable: $0) }))
                     .disabled(access.busy)
+                NavigationLink("PIN приложения") { PINSettings(scope: .app) }
             } footer: {
-                Text("После ухода в фон окно Instagram закроется. Для входа понадобятся Face ID, Touch ID или код iPhone.")
+                Text("После ухода в фон окно Instagram закроется. Для входа подойдёт PIN приложения, Face ID, Touch ID или код iPhone.")
             }
             Section {
                 Toggle("Блокировка всего Direct", isOn: Binding(get: { chats.all }, set: { _ in chats.toggleInbox() }))
                     .disabled(chats.busy)
+                NavigationLink("PIN Direct") { PINSettings(scope: .direct) }
                 if !chats.conversations.isEmpty {
                     Button("Снять блокировку с чатов (\(chats.conversations.count))") { chats.clear() }
                 }
                 if chats.failure { Text("Доступ не подтверждён").foregroundStyle(.secondary) }
             } footer: {
-                Text("Для отдельного чата открой его и нажми замок в меню таймера. Блокировка скрывает экран чата по его адресу. Превью в списке остаётся видимым.")
+                Text("Для отдельного чата открой его и нажми замок в меню таймера. Блокировка скрывает экран чата по его адресу. Распознанные строки закрытых чатов маскируются в списке.")
+            }
+            Section {
+                Toggle("Уведомления Direct", isOn: Binding(get: { options.dmAlerts }, set: { enabled in
+                    if !enabled {
+                        options.dmAlerts = false
+                        InboxRefresh.schedule(enabled: false)
+                        return
+                    }
+                    Task {
+                        let ok = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                        options.dmAlerts = ok == true
+                        denied = !options.dmAlerts
+                        InboxRefresh.schedule(enabled: options.dmAlerts)
+                    }
+                })).disabled(options.hideDirect && !options.dmAlerts)
+                if options.dmAlerts {
+                    Toggle("Текст сообщения в уведомлении", isOn: $options.dmPreview)
+                        .disabled(access.required || chats.all || !chats.conversations.isEmpty)
+                        .onChange(of: options.dmPreview) { _, show in
+                            if !show { InboxRefresh.clearNotification() }
+                        }
+                }
+            } footer: {
+                Text("Когда iOS разрешит фоновое обновление, FocusGram проверит список Direct в WebKit. Первая проверка запоминает состояние. Уведомления могут запаздывать. Текст может появиться на экране блокировки. При любой блокировке в FocusGram текст скрыт.")
             }
             Section {
                 Toggle("Очищать ссылки", isOn: $options.cleanLinks)
                 Toggle("Файлы в Direct", isOn: $options.documents)
                 Toggle("Сохранение медиа", isOn: $options.saveMedia)
             } footer: {
-                Text("При открытии внешних ссылок и отправке из меню таймера удаляются метки igsh, fbclid и utm. Для вложений можно выбрать документы. Приём файлов зависит от Instagram. Для сохранения открытого фото или видео нажми «Поделиться» в меню таймера. Нужна прямая ссылка на файл.")
+                Text("При открытии внешних ссылок и отправке из меню таймера удаляются метки igsh, fbclid и utm. Для вложений можно выбрать документы. Приём файлов зависит от Instagram. Для сохранения открытого фото или видео нажми «Поделиться» в меню таймера. Поддерживаются доступные файлы и экспортируемые видео до 100 МБ.")
             }
             Section {
                 Toggle("Просмотр историй", isOn: $options.hideSeen)
@@ -133,6 +161,7 @@ struct FocusSettings: View {
                 Text("Экспериментально. Блокируются известные запросы сайта. Через другие каналы Instagram всё ещё может показать просмотр, прочтение или набор текста.")
             }
         }.navigationTitle("Конфиденциальность")
+            .alert("Разреши уведомления FocusGram в настройках iPhone", isPresented: $denied) { Button("Готово") {} }
             .alert("Проверка не пройдена", isPresented: $access.failure) { Button("Готово") {} }
     }
 
@@ -151,13 +180,35 @@ struct FocusSettings: View {
             if options.scheduled && !mono {
                 DatePicker("С", selection: time($options.from), displayedComponents: .hourAndMinute)
                 DatePicker("До", selection: time($options.until), displayedComponents: .hourAndMinute)
+                ForEach($options.periods) { $period in
+                    HStack {
+                        Toggle("Активен", isOn: $period.enabled).labelsHidden().fixedSize()
+                        DatePicker("С", selection: time($period.from), displayedComponents: .hourAndMinute).labelsHidden()
+                        Text("-")
+                        DatePicker("До", selection: time($period.until), displayedComponents: .hourAndMinute).labelsHidden()
+                        Spacer()
+                        Button(role: .destructive) { let key = period.id; options.periods.removeAll { $0.id == key } }
+                            label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).accessibilityLabel("Удалить интервал")
+                    }
+                }
+                Button("Добавить интервал") { options.periods.append(GrayPeriod()) }
             }
         } footer: {
             if mono { Text("Чёрно-белый режим включён на весь сеанс.") }
             else if options.scheduled && options.from == options.until { Text("Выбери разное время начала и окончания.") }
         }
         Section("Инструменты") {
+            Toggle("Поворот экрана", isOn: $options.rotation)
+                .onChange(of: options.rotation) { _, enabled in
+                    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                        scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+                        scene.requestGeometryUpdate(.iOS(interfaceOrientations: enabled ? .allButUpsideDown : .portrait))
+                    }
+                }
+            Toggle("Шрифты в редакторе Instagram", isOn: $options.bioFonts)
+            Toggle("Учитывать страницы подписок", isOn: $options.trackLists)
             if UIApplication.shared.supportsAlternateIcons { IconPicker() }
+            NavigationLink("Отчёты о подписках") { SavedReports() }
             NavigationLink("Сравнить списки подписок") { FollowComparison() }
             NavigationLink("Шрифты для профиля") { BioStyles() }
             NavigationLink("Как пользоваться") { Guide() }
@@ -225,6 +276,9 @@ private struct IconPicker: View {
             Text("Абстракция").tag("Abstract")
             Text("Лес").tag("Forest")
             Text("Металл").tag("Metal")
+            Text("Золото").tag("Golden")
+            Text("Эскиз").tag("Scribble")
+            Text("Контур").tag("Redesign")
         }.alert("Не удалось сменить значок", isPresented: $failed) { Button("Готово") {} }
     }
 }

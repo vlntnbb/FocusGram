@@ -46,7 +46,7 @@ extension Rules {
         if options.hideSeen { paths += ["stories/reel/seen", "api/v1/stories/reel/seen", "api/v1/stories/update_seen"] }
         let direct = "api/v1/direct_v2/threads/([^/]+/)?"
         if options.hideRead { paths += ["seen", "mark_read", "mark_seen"].map { direct + "(items/[^/]+/)?" + $0 } }
-        if options.hideTyping { paths.append(direct + "typing") }
+        if options.hideTyping { paths += ["typing", "indicate_activity", "typing_indicator"].map { direct + $0 } }
         return paths.flatMap { [domain + $0 + "[/?]", domain + $0 + "$"] }
     }
 

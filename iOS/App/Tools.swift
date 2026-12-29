@@ -4,6 +4,7 @@ import WebKit
 struct FollowSource: Identifiable {
     let id: String
     let names: String
+    var report: FollowReport? = nil
 
     static func key(_ url: URL?) -> String? {
         guard let url, url.scheme == "https", ["www.instagram.com", "instagram.com"].contains(url.host),
@@ -15,6 +16,15 @@ struct FollowSource: Identifiable {
     @MainActor
     static func load(_ web: WKWebView) async -> FollowSource? {
         guard let id = key(web.url) else { return nil }
+        if let payload = try? await web.evaluateJavaScript("window.__fgListSnapshot?.() ?? null") as? String,
+           let page = try? JSONDecoder().decode(FollowPage.self, from: Data(payload.utf8)), page.valid,
+           key(web.url) == id {
+            let previous = FollowReport.saved().first {
+                $0.page.target == page.target && $0.route.hasSuffix("/following") == id.hasSuffix("/following")
+            }
+            let report = FollowReport(route: id, date: .now, page: page, changes: page.compare(to: previous?.page))
+            return FollowSource(id: id, names: "", report: report)
+        }
         // Only inspect links in the open list, without requesting additional pages.
         let query = #"""
             (() => {
@@ -95,6 +105,7 @@ struct FollowComparison: View {
                 Text("Вставь имена через пробел или запятую либо открой подписки в Instagram и выбери «Сравнить» в меню таймера. Сайт может загрузить лишь часть списка. Смена имени выглядит как удаление и добавление. Сохранение заменяет предыдущий список.")
             }.autocorrectionDisabled().textInputAutocapitalization(.never)
             if !old.isEmpty && !new.isEmpty {
+                Text("Сравнение по именам. Полнота списка и идентификаторы не подтверждены.")
                 Section("Добавились · \(new.subtracting(old).count)") {
                     ForEach(new.subtracting(old).sorted(), id: \.self) { Text("@\($0)") }
                 }
