@@ -13,6 +13,7 @@ targets:
     sources: [App]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: io.vlntnbb.focusgram
+      TARGETED_DEVICE_FAMILY: "1"
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
       INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
       INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
