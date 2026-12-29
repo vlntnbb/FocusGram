@@ -1,17 +1,37 @@
 (() => {
     if (!['instagram.com', 'www.instagram.com'].includes(location.hostname)) return;
     const rules = __RULES__;
+    const options = rules.options;
     const style = document.createElement('style');
     const blocked = [];
     if (rules.reels) blocked.push('reel', 'reels');
     if (rules.explore) blocked.push('explore');
+    if (options.stories || options.minimal) blocked.push('stories');
+    if (options.direct && !options.minimal) blocked.push('direct');
+    if (options.shop || options.minimal) blocked.push('shop', 'shopping');
     const selectors = blocked.flatMap(section =>
         ["/", "https://www.instagram.com/", "https://instagram.com/"].flatMap(prefix =>
             [`a[href^="${prefix}${section}/" i]`, `a[href="${prefix}${section}" i]`]));
     if (rules.feed) selectors.push('a[href="/"]');
     style.textContent = selectors.length ? selectors.join(',') + '{display:none!important}' : '';
     if (rules.feed) style.textContent += 'html[data-fg-home] main :is(article,[role="article"]){display:none!important}';
-    if (rules.mono) style.textContent += 'html{filter:grayscale(1)!important}';
+    style.textContent += 'html[data-fg-mono]{filter:grayscale(1)!important}';
+    if (options.stories || options.minimal) style.textContent += `
+        [data-pagelet*="story_tray"], [data-testid="story-tray"],
+        html[data-fg-home] :is([aria-label="Stories" i], [aria-label="Истории" i]),
+        html[data-fg-home] :is([role="list"],[role="listbox"]):has(a[href^="/stories/"])
+        {display:none!important}`;
+    if (options.notes || options.minimal) style.textContent += `
+        html[data-fg-inbox-page] :is([data-testid="notes-tray"], [data-pagelet*="notes_tray"],
+            [aria-label="Notes"], [aria-label="Заметки"], ul:has(li .xsnw5ke))
+        {display:none!important}`;
+    if (options.likes || options.minimal) style.textContent += `
+        :is(article,[role="article"]) :is(a[href*="/liked_by/"], [data-testid="like-count"],
+        span:has(> a[href*="/liked_by/"])) {display:none!important}`;
+    if (options.followers) style.textContent += `
+        header :is(a[href$="/followers/"],a[href$="/following/"]) :is(span[title],span:first-child),
+        header :is([data-testid="followers-count"],[data-testid="following-count"]) {visibility:hidden!important}`;
+    if (options.minimal) style.textContent += '[data-testid="suggested-users"]{display:none!important}';
     style.textContent += 'html[data-fg-home] [data-fg-filtered]{display:none!important}';
     if (!rules.recommendations) {
         style.textContent += `
@@ -176,11 +196,18 @@
             return;
         }
         if (blocked.includes(path.split('/')[1])) {
-            location.replace('/direct/inbox/');
+            location.replace(blocked.includes('direct') ? (rules.recommendations ? '/' : '/?variant=following') : '/direct/inbox/');
             return;
         }
+        const now = new Date();
+        const minute = now.getHours() * 60 + now.getMinutes();
+        const {from, until} = options;
+        const scheduled = options.scheduled && (from < until ? minute >= from && minute < until :
+            from > until && (minute >= from || minute < until));
+        document.documentElement?.toggleAttribute('data-fg-mono', rules.mono || scheduled);
+        document.documentElement?.toggleAttribute('data-fg-inbox-page', /^\/direct(\/inbox)?\/?$/.test(path));
         if (!style.isConnected && document.documentElement) document.documentElement.append(style);
-        if (!rules.feed && rules.reels && rules.explore) alignInbox();
+        if (!rules.feed && rules.reels && rules.explore && !options.direct) alignInbox();
     }
     update();
     setInterval(update, 250);

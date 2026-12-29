@@ -57,4 +57,39 @@ final class SessionTests: XCTestCase {
         app.buttons["Всегда скрывать"].tap()
         app.buttons["Готово"].tap()
     }
+
+    @MainActor
+    func testActivityAndControls() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["Статистика"].tap()
+        XCTAssertTrue(app.staticTexts["В Instagram"].waitForExistence(timeout: 4))
+        app.buttons["30 дней"].tap()
+        app.buttons["Готово"].tap()
+        app.buttons["Настройки"].tap()
+        let settings = XCTAttachment(screenshot: app.screenshot())
+        settings.lifetime = .keepAlways
+        add(settings)
+        app.buttons["Разделы и фильтры"].tap()
+        let minimal = app.switches["Минимальный режим"].firstMatch
+        XCTAssertTrue(minimal.waitForExistence(timeout: 4))
+        let toggle = minimal.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        toggle.tap()
+        XCTAssertEqual(minimal.value as? String, "1")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Готово"].tap()
+        XCTAssertTrue(app.buttons["Открыть Direct"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["Лента подписок"].exists)
+        app.buttons["Настройки"].tap()
+        app.buttons["Разделы и фильтры"].tap()
+        XCTAssertEqual(minimal.value as? String, "1")
+        minimal.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(minimal.value as? String, "0")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Время и паузы"].tap()
+        XCTAssertTrue(app.switches["Уведомить об окончании"].firstMatch.waitForExistence(timeout: 4))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Конфиденциальность"].tap()
+        XCTAssertTrue(app.switches["Блокировка всего Direct"].firstMatch.waitForExistence(timeout: 4))
+    }
 }

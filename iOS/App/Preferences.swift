@@ -1,0 +1,114 @@
+import SwiftUI
+import LocalAuthentication
+import UserNotifications
+
+enum StartPage: String, Codable, CaseIterable {
+    case direct = "Direct", feed = "Лента", following = "Подписки", favorites = "Избранное"
+}
+
+struct Options: Codable {
+    var minimal = false, stories = false, direct = false, shop = false, notes = false
+    var likes = false, followers = false, blurFeed = false, blurExplore = false, blurReels = false
+    var hold = false, singleReel = false, documents = false, storySearch = false
+    var scheduled = false, from = 22 * 60, until = 7 * 60
+    var cleanLinks = false, hideRead = false, hideTyping = false, hideSeen = false
+    var daily = 0, cooldown = 0, breathing = 0, words = 0, reelLimit = 0
+    var saveMedia = false
+    var history = false, reminders = false, notifyEnd = false
+    var start = StartPage.direct
+
+    var hideDirect: Bool { direct && !minimal }
+}
+
+final class Preferences: ObservableObject {
+    private let defaults: UserDefaults
+    @Published var value: Options {
+        didSet { defaults.set(try? JSONEncoder().encode(value), forKey: "focusOptions") }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        var options = Options()
+        // Merge with defaults so new fields don't erase older preferences.
+        if let data = defaults.data(forKey: "focusOptions"),
+           let stored = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let base = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(options)) as? [String: Any],
+           let merged = try? JSONSerialization.data(withJSONObject: base.merging(stored) { _, saved in saved }),
+           let decoded = try? JSONDecoder().decode(Options.self, from: merged) {
+            options = decoded
+        }
+        value = options
+    }
+}
+
+@MainActor
+final class Access: ObservableObject {
+    @Published private(set) var unlocked = false
+    @Published private(set) var busy = false
+    @Published var failure = false
+    @Published private(set) var required = UserDefaults.standard.bool(forKey: "appLock")
+    private var context: LAContext?
+
+    func lock() {
+        context?.invalidate()
+        context = nil
+        unlocked = false
+        busy = false
+    }
+
+    func authenticate(enable: Bool? = nil) {
+        guard !busy else { return }
+        busy = true
+        let request = LAContext()
+        context = request
+        Task {
+            defer { if context === request { busy = false; context = nil } }
+            do {
+                guard try await request.evaluatePolicy(.deviceOwnerAuthentication,
+                    localizedReason: "Подтвердите доступ к FocusGram"), context === request else { return }
+                if let enable {
+                    UserDefaults.standard.set(enable, forKey: "appLock")
+                    required = enable
+                }
+                unlocked = true
+            } catch {
+                if context === request && (error as? LAError)?.code != .userCancel { failure = true }
+            }
+        }
+    }
+}
+
+struct LockScreen: View {
+    @ObservedObject var access: Access
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            VStack(spacing: 24) {
+                Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(accent)
+                Text("FocusGram").font(.title.bold())
+                Button("Разблокировать") { access.authenticate() }
+                    .buttonStyle(.borderedProminent).foregroundStyle(.black).disabled(access.busy)
+                if access.failure { Text("Проверь код-пароль в настройках iPhone.").font(.footnote) }
+            }
+        }
+    }
+}
+
+enum Reminders {
+    private static let endID = "focusgram.session.end"
+
+    static func cancel() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [endID])
+    }
+
+    static func schedule(until end: Date) {
+        cancel()
+        guard end.timeIntervalSinceNow > 1 else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "FocusGram"
+        content.body = "Время сеанса вышло"
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: end.timeIntervalSinceNow, repeats: false)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: endID, content: content, trigger: trigger))
+    }
+}

@@ -4,6 +4,11 @@
     function allowPostVideo(input) {
         if (!(input instanceof HTMLInputElement) || input.type !== 'file') return;
         const path = location.pathname;
+        if (__DOCUMENTS__ && /^\/direct\/t\//i.test(path) && !input.hasAttribute('capture') &&
+            /^image\//i.test(input.accept) && !/avatar|profile/i.test(input.name)) {
+            input.accept = '*/*';
+            return;
+        }
         if (path !== '/' && !/^\/create(?:\/|$)/i.test(path)) return;
         const label = [input.name, input.id, input.getAttribute('aria-label')].join(' ');
         if (/avatar|profile|аватар|профил/i.test(label)) return;

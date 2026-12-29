@@ -2,7 +2,11 @@ import SwiftUI
 
 struct SessionControls: View {
     let end: Date
-    let close, back, direct, refresh: () -> Void
+    let close, back: () -> Void
+    let direct: (() -> Void)?
+    let refresh: () -> Void
+    let thread, locked: Bool
+    let share: () -> Void
     @State private var expanded = false
     @AppStorage("timerPosition") private var position = 0
     @GestureState private var drag: CGFloat = 0
@@ -50,7 +54,10 @@ struct SessionControls: View {
                     HStack(spacing: 2) {
                         control("chevron.left", "Назад", back)
                         control("arrow.clockwise", "Обновить", refresh)
-                        control("paperplane", "Direct", direct)
+                        if let direct { control("paperplane", "Direct", direct) }
+                        if thread {
+                            control(locked ? "lock.fill" : "lock.open", locked ? "Снять блокировку" : "Заблокировать чат", share)
+                        } else { control("square.and.arrow.up", "Поделиться", share) }
                         Divider().frame(height: 20).overlay(.white.opacity(0.18))
                         control("xmark", "Закрыть", close)
                     }
@@ -58,7 +65,7 @@ struct SessionControls: View {
                     .background(.black.opacity(0.9), in: Capsule())
                     .overlay(Capsule().stroke(.white.opacity(0.18), lineWidth: 0.75))
                     .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
-                    .offset(x: CGFloat(position) * max(0, area.size.width / 2 - 108))
+                    .offset(x: CGFloat(position) * max(0, area.size.width / 2 - 128))
                     .transition(.scale(scale: 0.9, anchor: .top).combined(with: .opacity))
                 }
             }
