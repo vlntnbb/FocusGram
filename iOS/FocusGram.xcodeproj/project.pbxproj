@@ -13,6 +13,7 @@
 		9A6CB195ADE4333C5091CB3D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 08B0A7677736C7152EDB3810 /* Assets.xcassets */; };
 		A99B6E20AD1D4DBAE7F058B7 /* SessionControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB5B1676EDA2F440D63E3338 /* SessionControls.swift */; };
 		B2A0492F4FD075A222B43B0C /* FocusGram.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7077F8AAA18C1BD44106CD5 /* FocusGram.swift */; };
+		D4490DCAB2409211A75F717E /* PostMedia.js in Resources */ = {isa = PBXBuildFile; fileRef = F2FA8EB5242A2D84903618A9 /* PostMedia.js */; };
 		E09BD8FF0263923C25BBEC1B /* Browser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883E90D4761C1CD0342E634C /* Browser.swift */; };
 		E22C51F459F61EAE37F54131 /* Filters.js in Resources */ = {isa = PBXBuildFile; fileRef = B2AEA5DC25D7F22517E4BA11 /* Filters.js */; };
 /* End PBXBuildFile section */
@@ -45,6 +46,7 @@
 		B2AEA5DC25D7F22517E4BA11 /* Filters.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Filters.js; sourceTree = "<group>"; };
 		D7077F8AAA18C1BD44106CD5 /* FocusGram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusGram.swift; sourceTree = "<group>"; };
 		DB5B1676EDA2F440D63E3338 /* SessionControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionControls.swift; sourceTree = "<group>"; };
+		F2FA8EB5242A2D84903618A9 /* PostMedia.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = PostMedia.js; sourceTree = "<group>"; };
 		FF140E234221884D3A48BE3A /* RulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -73,6 +75,7 @@
 				B2AEA5DC25D7F22517E4BA11 /* Filters.js */,
 				D7077F8AAA18C1BD44106CD5 /* FocusGram.swift */,
 				36B5E55CE2EF590BEC77BD42 /* Playback.js */,
+				F2FA8EB5242A2D84903618A9 /* PostMedia.js */,
 				DB5B1676EDA2F440D63E3338 /* SessionControls.swift */,
 			);
 			path = App;
@@ -198,6 +201,7 @@
 				9A6CB195ADE4333C5091CB3D /* Assets.xcassets in Resources */,
 				E22C51F459F61EAE37F54131 /* Filters.js in Resources */,
 				149C0C2BED01E7F8E8B8C7F6 /* Playback.js in Resources */,
+				D4490DCAB2409211A75F717E /* PostMedia.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -267,7 +271,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера для съёмки в Instagram";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон для записи в Instagram";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -277,7 +281,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -305,7 +309,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера для съёмки в Instagram";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон для записи в Instagram";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -315,7 +319,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;

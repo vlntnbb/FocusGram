@@ -15,6 +15,95 @@ final class RulesTests: XCTestCase {
     }
 
     @MainActor
+    func testInboxButtonStaysCentered() async throws {
+        let options = Rules(feed: false, reels: true, explore: true, mono: false)
+        let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 392, height: 852),
+                            configuration: try options.configuration())
+        web.loadHTMLString("""
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+                body { margin: 0 }
+                nav { display:flex; position:fixed; bottom:0; width:100%; height:48px }
+                nav>div { flex:1; display:flex; align-items:center; justify-content:center }
+                nav a { display:grid; place-items:center; width:44px; height:44px }
+                .inbox { transform:translateX(42px); position:relative }
+                .inbox b { position:absolute; top:0; right:0 }
+            </style>
+            <header><a href="/direct/inbox/">Messages</a></header>
+            <nav>
+                <div><a href="/">Home</a></div>
+                <a href="/reels/">Reels</a>
+                <div><a class="inbox" href="/direct/inbox/"><svg width="24" height="24"></svg><b>1</b></a></div>
+                <a href="/explore/">Explore</a>
+                <div><a href="/me/">Profile</a></div>
+            </nav>
+            """, baseURL: URL(string: "https://www.instagram.com/"))
+        for _ in 0..<100 where web.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        for width in [392, 320, 430] {
+            web.frame.size.width = CGFloat(width)
+            if width == 320 {
+                _ = try await web.evaluateJavaScript("""
+                    const nav = document.querySelector('nav');
+                    const replacement = nav.cloneNode(true);
+                    replacement.querySelector('div:nth-of-type(2)').innerHTML =
+                        '<div class="inbox" style="width:44px;overflow:hidden;transform:translateX(-22px)">' +
+                        '<button style="width:44px;padding:0"><svg aria-label="Messages" width="24" height="24"></svg></button><b>1</b></div>';
+                    nav.replaceWith(replacement);
+                    """)
+            }
+            try await Task.sleep(for: .milliseconds(650))
+            let positions = try await web.evaluateJavaScript("""
+                (() => {
+                    const icon = document.querySelector('nav svg').getBoundingClientRect();
+                    const x = innerWidth / 2;
+                    const hit = document.elementFromPoint(x, icon.y + icon.height / 2);
+                    return [icon.x + icon.width / 2 - x, hit.closest('a.inbox, .inbox button') ? 1 : 0,
+                            document.querySelector('header a').getBoundingClientRect().x];
+                })()
+                """) as? [Double]
+            let values = try XCTUnwrap(positions)
+            XCTAssertEqual(values[0], 0, accuracy: 0.5, "Direct offset at width \\(width)")
+            XCTAssertEqual(values[1], 1, "The center must open Direct")
+            XCTAssertEqual(values[2], 0, "Other inbox links must stay put")
+        }
+    }
+
+    @MainActor
+    func testPostPickerAcceptsVideoWithoutChangingOtherPickers() async throws {
+        for autoplay in [false, true] {
+            var options = rules
+            options.autoplay = autoplay
+            let web = WKWebView(frame: .zero, configuration: try options.configuration())
+            web.loadHTMLString("<main></main>", baseURL: URL(string: "https://www.instagram.com/"))
+            for _ in 0..<100 where web.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+            let result = try await web.evaluateJavaScript("""
+                (() => {
+                    function pick(path, accept = 'image/*', name = '') {
+                        history.replaceState({}, '', path);
+                        const input = document.createElement('input');
+                        input.type = 'file';
+                        input.name = name;
+                        input.accept = accept;
+                        input.onclick = event => event.preventDefault();
+                        if (path === '/') {
+                            document.body.append(input);
+                            input.dispatchEvent(new MouseEvent('click', {cancelable: true}));
+                        } else {
+                            input.click();
+                        }
+                        return input.accept;
+                    }
+                    return [pick('/'), pick('/create/select/', '.jpg,image/png'),
+                            pick('/?variant=following'), pick('/', 'image/*,video/mp4'),
+                            pick('/direct/inbox/'), pick('/accounts/edit/'), pick('/', 'image/*', 'avatar')];
+                })()
+                """) as? [String]
+            XCTAssertEqual(result, ["image/*,video/*", ".jpg,image/png,video/*", "image/*,video/*",
+                                    "image/*,video/mp4", "image/*", "image/*", "image/*"])
+        }
+    }
+
+    @MainActor
     func testWebKitFiltersAndLoginExclusion() async throws {
         let web = WKWebView(frame: .zero, configuration: try rules.configuration())
         web.loadHTMLString("""

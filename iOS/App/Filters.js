@@ -101,6 +101,59 @@
         }, true);
     }
 
+    // Instagram can keep an offset on the inbox item after Reels and Explore
+    // disappear. Align the actual icon, moving its hit target and badge together.
+    const inbox = [
+        'a[href="/direct"]', 'a[href="/direct/"]', 'a[href^="/direct/inbox"]',
+        'a[href^="https://www.instagram.com/direct/inbox"]',
+        'svg[aria-label="Messenger"]', 'svg[aria-label="Direct"]',
+        'svg[aria-label="Messages"]', 'svg[aria-label="Сообщения"]'
+    ].join(',');
+    const homeLink = 'a[href="/"], a[href^="/?variant="], svg[aria-label="Home"], svg[aria-label="Главная"]';
+    let centered = null;
+    style.textContent += '[data-fg-inbox]{translate:var(--fg-inbox-x) 0!important}';
+
+    function bottomInbox() {
+        for (const item of document.querySelectorAll(inbox)) {
+            const button = item.closest('a, button, [role="button"], [role="link"], [role="tab"]');
+            if (!button || button.closest('article, form, [role="dialog"]')) continue;
+            const icon = button.querySelector('svg') || button;
+            const rect = icon.getBoundingClientRect();
+            if (!rect.width || rect.bottom < innerHeight - 80 || rect.top >= innerHeight) continue;
+            let target = button;
+            for (let row = button.parentElement; row && row !== document.body; row = row.parentElement) {
+                const bounds = row.getBoundingClientRect();
+                if (bounds.height > 96) break;
+                if (bounds.width >= innerWidth * 0.8 && row.querySelector(homeLink)) {
+                    return {target, center: rect.left + rect.width / 2};
+                }
+                // Inline links cannot be translated. Include small wrappers that
+                // clip the link or hold the unread badge alongside it.
+                if (bounds.width && (bounds.width <= 72 || getComputedStyle(target).display === 'inline')) {
+                    target = row;
+                }
+            }
+        }
+    }
+
+    function alignInbox() {
+        const match = bottomInbox();
+        if (centered && centered !== match?.target) {
+            centered.removeAttribute('data-fg-inbox');
+            centered.style.removeProperty('--fg-inbox-x');
+            centered = null;
+        }
+        if (!match) return;
+        const delta = innerWidth / 2 - match.center;
+        if (Math.abs(delta) < 0.5) return;
+        const shift = parseFloat(match.target.style.getPropertyValue('--fg-inbox-x')) || 0;
+        const offset = shift + delta;
+        if (Math.abs(offset) > innerWidth / 3) return;
+        centered = match.target;
+        centered.style.setProperty('--fg-inbox-x', offset + 'px');
+        centered.setAttribute('data-fg-inbox', '');
+    }
+
     let watching = false;
     function update() {
         const path = location.pathname.toLowerCase();
@@ -127,6 +180,7 @@
             return;
         }
         if (!style.isConnected && document.documentElement) document.documentElement.append(style);
+        if (!rules.feed && rules.reels && rules.explore) alignInbox();
     }
     update();
     setInterval(update, 250);

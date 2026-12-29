@@ -19,9 +19,10 @@ struct Rules: Encodable {
             source: try script(), injectionTime: .atDocumentStart,
             forMainFrameOnly: true, in: .defaultClient
         ))
-        if !autoplay {
-            // Instagram calls play() in the page world, outside the isolated filters.
-            let file = Bundle.main.url(forResource: "Playback", withExtension: "js")!
+        // Intercept the site's picker and playback calls in the page's JS world.
+        let pageScripts = autoplay ? ["PostMedia"] : ["PostMedia", "Playback"]
+        for name in pageScripts {
+            let file = Bundle.main.url(forResource: name, withExtension: "js")!
             config.userContentController.addUserScript(WKUserScript(
                 source: try String(contentsOf: file, encoding: .utf8), injectionTime: .atDocumentStart,
                 forMainFrameOnly: true, in: .page
