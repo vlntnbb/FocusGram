@@ -1,3 +1,9 @@
+## [FocusGram for iPhone](iOS/)
+
+This fork adds an iOS 17+ SwiftUI app with timed sessions, Direct access and optional content filters. [Open the iOS setup guide](iOS/README.md). The original Android project is documented below.
+
+---
+
 <div align="center"> 
  [ This APK Doesn't require the "Advanced Flow" to install on Android Devices. ]
 </div>

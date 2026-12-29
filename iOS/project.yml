@@ -1,0 +1,46 @@
+name: FocusGram
+options:
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  SWIFT_VERSION: "5.0"
+  TARGETED_DEVICE_FAMILY: "1"
+  GENERATE_INFOPLIST_FILE: YES
+targets:
+  FocusGram:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.vlntnbb.focusgram
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+      INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+      INFOPLIST_KEY_NSCameraUsageDescription: Камера для съёмки в Instagram
+      INFOPLIST_KEY_NSMicrophoneUsageDescription: Микрофон для записи в Instagram
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      MARKETING_VERSION: 0.1.0
+      CURRENT_PROJECT_VERSION: 1
+  FocusGramTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.vlntnbb.focusgram.tests
+    dependencies:
+      - target: FocusGram
+  FocusGramUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.vlntnbb.focusgram.uitests
+    dependencies:
+      - target: FocusGram
+schemes:
+  FocusGram:
+    build:
+      targets:
+        FocusGram: all
+    test:
+      targets: [FocusGramTests, FocusGramUITests]

@@ -1,0 +1,514 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4C852EDABA89058CF0449CC7 /* SessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DBFFB43237EAC3EA28E2546 /* SessionTests.swift */; };
+		97DCDA985D54A00D558214C8 /* RulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF140E234221884D3A48BE3A /* RulesTests.swift */; };
+		9A6CB195ADE4333C5091CB3D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 08B0A7677736C7152EDB3810 /* Assets.xcassets */; };
+		B2A0492F4FD075A222B43B0C /* FocusGram.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7077F8AAA18C1BD44106CD5 /* FocusGram.swift */; };
+		E09BD8FF0263923C25BBEC1B /* Browser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883E90D4761C1CD0342E634C /* Browser.swift */; };
+		E22C51F459F61EAE37F54131 /* Filters.js in Resources */ = {isa = PBXBuildFile; fileRef = B2AEA5DC25D7F22517E4BA11 /* Filters.js */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		34E63066684C9970FDE75C0A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 851623CB548BEA2C6D373E51 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0D60470165C40F975EB8EACE;
+			remoteInfo = FocusGram;
+		};
+		E80371ACE356FB3666248205 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 851623CB548BEA2C6D373E51 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0D60470165C40F975EB8EACE;
+			remoteInfo = FocusGram;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		08B0A7677736C7152EDB3810 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		26FA759217DF306382242E60 /* FocusGramTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FocusGramTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5AFFE233626AA78D1B46DDDC /* FocusGram.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FocusGram.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6ACAB6BA79D6048947FC5E7A /* FocusGramUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FocusGramUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6DBFFB43237EAC3EA28E2546 /* SessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionTests.swift; sourceTree = "<group>"; };
+		883E90D4761C1CD0342E634C /* Browser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Browser.swift; sourceTree = "<group>"; };
+		B2AEA5DC25D7F22517E4BA11 /* Filters.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Filters.js; sourceTree = "<group>"; };
+		D7077F8AAA18C1BD44106CD5 /* FocusGram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusGram.swift; sourceTree = "<group>"; };
+		FF140E234221884D3A48BE3A /* RulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		3170E9862FF72D1FA7CDA0CD /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				6DBFFB43237EAC3EA28E2546 /* SessionTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		59FA6711E0708F32293C4074 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				FF140E234221884D3A48BE3A /* RulesTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		740D8BB557DEF1312AAB4CF7 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				08B0A7677736C7152EDB3810 /* Assets.xcassets */,
+				883E90D4761C1CD0342E634C /* Browser.swift */,
+				B2AEA5DC25D7F22517E4BA11 /* Filters.js */,
+				D7077F8AAA18C1BD44106CD5 /* FocusGram.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		81F8725746F881AC6BAC4930 = {
+			isa = PBXGroup;
+			children = (
+				740D8BB557DEF1312AAB4CF7 /* App */,
+				59FA6711E0708F32293C4074 /* Tests */,
+				3170E9862FF72D1FA7CDA0CD /* UITests */,
+				C8E395A185CDB0AAFD998479 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C8E395A185CDB0AAFD998479 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5AFFE233626AA78D1B46DDDC /* FocusGram.app */,
+				26FA759217DF306382242E60 /* FocusGramTests.xctest */,
+				6ACAB6BA79D6048947FC5E7A /* FocusGramUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0D60470165C40F975EB8EACE /* FocusGram */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 894C07ECE24A91E3AB61EC41 /* Build configuration list for PBXNativeTarget "FocusGram" */;
+			buildPhases = (
+				57E1F48204C523E8C62DBC9B /* Sources */,
+				52AEFAC34E872FA6B19A505A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FocusGram;
+			packageProductDependencies = (
+			);
+			productName = FocusGram;
+			productReference = 5AFFE233626AA78D1B46DDDC /* FocusGram.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7605D16A9E60A16A1FCBEAA7 /* FocusGramTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A0355AE34DE6926392EAB513 /* Build configuration list for PBXNativeTarget "FocusGramTests" */;
+			buildPhases = (
+				7362A1CB6C1C2238DA962589 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				62353874547464DB597D8460 /* PBXTargetDependency */,
+			);
+			name = FocusGramTests;
+			packageProductDependencies = (
+			);
+			productName = FocusGramTests;
+			productReference = 26FA759217DF306382242E60 /* FocusGramTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		8E6D626156FFBFA315DC44C5 /* FocusGramUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5CF9E640032BF9B2E58C004A /* Build configuration list for PBXNativeTarget "FocusGramUITests" */;
+			buildPhases = (
+				92266914B8AEEAD634314DAF /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				36DA2BE39612F265CC88804A /* PBXTargetDependency */,
+			);
+			name = FocusGramUITests;
+			packageProductDependencies = (
+			);
+			productName = FocusGramUITests;
+			productReference = 6ACAB6BA79D6048947FC5E7A /* FocusGramUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		851623CB548BEA2C6D373E51 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					8E6D626156FFBFA315DC44C5 = {
+						TestTargetID = 0D60470165C40F975EB8EACE;
+					};
+				};
+			};
+			buildConfigurationList = 549564F41625D7E4610E67B0 /* Build configuration list for PBXProject "FocusGram" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 81F8725746F881AC6BAC4930;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C8E395A185CDB0AAFD998479 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0D60470165C40F975EB8EACE /* FocusGram */,
+				7605D16A9E60A16A1FCBEAA7 /* FocusGramTests */,
+				8E6D626156FFBFA315DC44C5 /* FocusGramUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		52AEFAC34E872FA6B19A505A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A6CB195ADE4333C5091CB3D /* Assets.xcassets in Resources */,
+				E22C51F459F61EAE37F54131 /* Filters.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		57E1F48204C523E8C62DBC9B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E09BD8FF0263923C25BBEC1B /* Browser.swift in Sources */,
+				B2A0492F4FD075A222B43B0C /* FocusGram.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7362A1CB6C1C2238DA962589 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				97DCDA985D54A00D558214C8 /* RulesTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		92266914B8AEEAD634314DAF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C852EDABA89058CF0449CC7 /* SessionTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		36DA2BE39612F265CC88804A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0D60470165C40F975EB8EACE /* FocusGram */;
+			targetProxy = 34E63066684C9970FDE75C0A /* PBXContainerItemProxy */;
+		};
+		62353874547464DB597D8460 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0D60470165C40F975EB8EACE /* FocusGram */;
+			targetProxy = E80371ACE356FB3666248205 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		095036B860F7BB3F9B9C3EE8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FocusGram.app/FocusGram";
+			};
+			name = Debug;
+		};
+		132DD370F0417A069A70FE63 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Камера для съёмки в Instagram";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон для записи в Instagram";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		148CCBB0CC938D32C2DC1885 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = FocusGram;
+			};
+			name = Debug;
+		};
+		2D7034EBA796D3BE8E1B1F44 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Камера для съёмки в Instagram";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Микрофон для записи в Instagram";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		55D65CEE0015F3D24BED38DA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AEE1736F1BAF8EBADF1F16DF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = FocusGram;
+			};
+			name = Release;
+		};
+		B2D2768DB1AE296104A6E666 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		E07529D084C17A5856F79283 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FocusGram.app/FocusGram";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		549564F41625D7E4610E67B0 /* Build configuration list for PBXProject "FocusGram" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				55D65CEE0015F3D24BED38DA /* Debug */,
+				B2D2768DB1AE296104A6E666 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5CF9E640032BF9B2E58C004A /* Build configuration list for PBXNativeTarget "FocusGramUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				148CCBB0CC938D32C2DC1885 /* Debug */,
+				AEE1736F1BAF8EBADF1F16DF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		894C07ECE24A91E3AB61EC41 /* Build configuration list for PBXNativeTarget "FocusGram" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2D7034EBA796D3BE8E1B1F44 /* Debug */,
+				132DD370F0417A069A70FE63 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A0355AE34DE6926392EAB513 /* Build configuration list for PBXNativeTarget "FocusGramTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				095036B860F7BB3F9B9C3EE8 /* Debug */,
+				E07529D084C17A5856F79283 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 851623CB548BEA2C6D373E51 /* Project object */;
+}
