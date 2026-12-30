@@ -27,6 +27,7 @@
 		6182BDF79869EEE93B618D56 /* PostPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CF64677400AB88F8CB92B27 /* PostPicker.swift */; };
 		7DADC7B53B25C9A40232C2E4 /* FocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B18E373EC6CED9EB9ADCF783 /* FocusTests.swift */; };
 		89DD79D4ED9313BC186076F9 /* Calm.js in Resources */ = {isa = PBXBuildFile; fileRef = AAE4F330C02669DF741A0B0D /* Calm.js */; };
+		9275D24065899D10F0B86FDF /* DirectDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8C650EC2609F2EA09C82C7 /* DirectDraftTests.swift */; };
 		97DCDA985D54A00D558214C8 /* RulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF140E234221884D3A48BE3A /* RulesTests.swift */; };
 		9A6CB195ADE4333C5091CB3D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 08B0A7677736C7152EDB3810 /* Assets.xcassets */; };
 		A61066A13A188C13C82FE3B6 /* ChatAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65F49BD3F3AC573914716A7F /* ChatAccess.swift */; };
@@ -34,6 +35,7 @@
 		AACEEBA26B8111AB9BA16E18 /* SiteTools.js in Resources */ = {isa = PBXBuildFile; fileRef = F99252D660D2CBA287F02DFA /* SiteTools.js */; };
 		AC87D662305C3599B11B8321 /* Attachments.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A7929D24CCD98C76C322EF /* Attachments.swift */; };
 		B2A0492F4FD075A222B43B0C /* FocusGram.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7077F8AAA18C1BD44106CD5 /* FocusGram.swift */; };
+		B8ABF2CC3FECCF4F572B7326 /* DirectDrafts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C796C94C78CBC388A0268CD1 /* DirectDrafts.swift */; };
 		B99A157C02CCD772E4EF3B8A /* FollowInsights.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3755A0F04D8823391AE47109 /* FollowInsights.swift */; };
 		BFC4FD5AB52FA4A33BB72C56 /* InboxRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD7583A2D3D0840E06EEB6A8 /* InboxRefresh.swift */; };
 		C0894938AE3C60D7BF326A6F /* LiveTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E260373F86C50DDEBAE07BE /* LiveTimer.swift */; };
@@ -43,6 +45,7 @@
 		E09BD8FF0263923C25BBEC1B /* Browser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883E90D4761C1CD0342E634C /* Browser.swift */; };
 		E22C51F459F61EAE37F54131 /* Filters.js in Resources */ = {isa = PBXBuildFile; fileRef = B2AEA5DC25D7F22517E4BA11 /* Filters.js */; };
 		E8AF2D617180C3DAD64F574B /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9011E29AE0C58C685E2CA7 /* Preferences.swift */; };
+		E9B2180B26ED7E73CD3299C5 /* DirectDrafts.js in Resources */ = {isa = PBXBuildFile; fileRef = 67768A18314F1282F72B5FC5 /* DirectDrafts.js */; };
 		EF850A247483078D240463CD /* StoryRepost.js in Resources */ = {isa = PBXBuildFile; fileRef = 523AA85818966BD35CB70F97 /* StoryRepost.js */; };
 		F8D823C900E7127C30E24A63 /* ParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26A6E63CE33D3BF468BCC55A /* ParityTests.swift */; };
 /* End PBXBuildFile section */
@@ -95,6 +98,7 @@
 		26FA759217DF306382242E60 /* FocusGramTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FocusGramTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		36B5E55CE2EF590BEC77BD42 /* Playback.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Playback.js; sourceTree = "<group>"; };
 		3755A0F04D8823391AE47109 /* FollowInsights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowInsights.swift; sourceTree = "<group>"; };
+		3C8C650EC2609F2EA09C82C7 /* DirectDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectDraftTests.swift; sourceTree = "<group>"; };
 		3E260373F86C50DDEBAE07BE /* LiveTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTimer.swift; sourceTree = "<group>"; };
 		46FAF3447802CFABF0DC4589 /* StoryRepostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryRepostTests.swift; sourceTree = "<group>"; };
 		52108DAA1A77BE1D38320393 /* ComposerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerTests.swift; sourceTree = "<group>"; };
@@ -102,6 +106,7 @@
 		5AFFE233626AA78D1B46DDDC /* FocusGram.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FocusGram.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		639C02D85EC76A5E37EAC85F /* StoryRepost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryRepost.swift; sourceTree = "<group>"; };
 		65F49BD3F3AC573914716A7F /* ChatAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatAccess.swift; sourceTree = "<group>"; };
+		67768A18314F1282F72B5FC5 /* DirectDrafts.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = DirectDrafts.js; sourceTree = "<group>"; };
 		6ACAB6BA79D6048947FC5E7A /* FocusGramUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FocusGramUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6CF64677400AB88F8CB92B27 /* PostPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostPicker.swift; sourceTree = "<group>"; };
 		6DBFFB43237EAC3EA28E2546 /* SessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionTests.swift; sourceTree = "<group>"; };
@@ -116,6 +121,7 @@
 		B18E373EC6CED9EB9ADCF783 /* FocusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTests.swift; sourceTree = "<group>"; };
 		B2AEA5DC25D7F22517E4BA11 /* Filters.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Filters.js; sourceTree = "<group>"; };
 		BD7583A2D3D0840E06EEB6A8 /* InboxRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxRefresh.swift; sourceTree = "<group>"; };
+		C796C94C78CBC388A0268CD1 /* DirectDrafts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectDrafts.swift; sourceTree = "<group>"; };
 		D5BD46E57057CDC87A48A2F5 /* FocusTimer.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FocusTimer.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D7077F8AAA18C1BD44106CD5 /* FocusGram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusGram.swift; sourceTree = "<group>"; };
 		DB5B1676EDA2F440D63E3338 /* SessionControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionControls.swift; sourceTree = "<group>"; };
@@ -143,6 +149,7 @@
 			isa = PBXGroup;
 			children = (
 				52108DAA1A77BE1D38320393 /* ComposerTests.swift */,
+				3C8C650EC2609F2EA09C82C7 /* DirectDraftTests.swift */,
 				B18E373EC6CED9EB9ADCF783 /* FocusTests.swift */,
 				26A6E63CE33D3BF468BCC55A /* ParityTests.swift */,
 				FF140E234221884D3A48BE3A /* RulesTests.swift */,
@@ -160,6 +167,8 @@
 				883E90D4761C1CD0342E634C /* Browser.swift */,
 				AAE4F330C02669DF741A0B0D /* Calm.js */,
 				65F49BD3F3AC573914716A7F /* ChatAccess.swift */,
+				67768A18314F1282F72B5FC5 /* DirectDrafts.js */,
+				C796C94C78CBC388A0268CD1 /* DirectDrafts.swift */,
 				B2AEA5DC25D7F22517E4BA11 /* Filters.js */,
 				D7077F8AAA18C1BD44106CD5 /* FocusGram.swift */,
 				99014BCB14DF2ED8EB39DD28 /* FocusSettings.swift */,
@@ -346,6 +355,7 @@
 			files = (
 				9A6CB195ADE4333C5091CB3D /* Assets.xcassets in Resources */,
 				89DD79D4ED9313BC186076F9 /* Calm.js in Resources */,
+				E9B2180B26ED7E73CD3299C5 /* DirectDrafts.js in Resources */,
 				E22C51F459F61EAE37F54131 /* Filters.js in Resources */,
 				15D9D7A1741D33E0E7A019CF /* FollowNames.js in Resources */,
 				149C0C2BED01E7F8E8B8C7F6 /* Playback.js in Resources */,
@@ -376,6 +386,7 @@
 				AC87D662305C3599B11B8321 /* Attachments.swift in Sources */,
 				E09BD8FF0263923C25BBEC1B /* Browser.swift in Sources */,
 				A61066A13A188C13C82FE3B6 /* ChatAccess.swift in Sources */,
+				B8ABF2CC3FECCF4F572B7326 /* DirectDrafts.swift in Sources */,
 				B2A0492F4FD075A222B43B0C /* FocusGram.swift in Sources */,
 				22704117BD9D51496E5C5F4A /* FocusSettings.swift in Sources */,
 				31F015F575BB119317CF1137 /* FollowCenter.swift in Sources */,
@@ -400,6 +411,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5FB196AD2AF7B82041F87065 /* ComposerTests.swift in Sources */,
+				9275D24065899D10F0B86FDF /* DirectDraftTests.swift in Sources */,
 				7DADC7B53B25C9A40232C2E4 /* FocusTests.swift in Sources */,
 				F8D823C900E7127C30E24A63 /* ParityTests.swift in Sources */,
 				97DCDA985D54A00D558214C8 /* RulesTests.swift in Sources */,
@@ -458,7 +470,7 @@
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Abstract Forest Metal Golden Scribble Redesign";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера для съёмки в Instagram";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Подтверждение входа в FocusGram";
@@ -471,7 +483,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.5.1;
+				MARKETING_VERSION = 0.5.2;
 				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -498,14 +510,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				INFOPLIST_FILE = Timer/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.5.1;
+				MARKETING_VERSION = 0.5.2;
 				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram.timer;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -519,7 +531,7 @@
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Abstract Forest Metal Golden Scribble Redesign";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Камера для съёмки в Instagram";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Подтверждение входа в FocusGram";
@@ -532,7 +544,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.5.1;
+				MARKETING_VERSION = 0.5.2;
 				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -608,14 +620,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				INFOPLIST_FILE = Timer/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.5.1;
+				MARKETING_VERSION = 0.5.2;
 				PRODUCT_BUNDLE_IDENTIFIER = io.vlntnbb.focusgram.timer;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;

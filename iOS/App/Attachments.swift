@@ -181,6 +181,7 @@ extension Navigator: WKDownloadDelegate {
     }
 
     func cleanup() {
+        drafts.active = false
         liveTimer.stop()
         postPicker.stop()
         exportTask?.cancel()

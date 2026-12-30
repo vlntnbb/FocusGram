@@ -55,7 +55,9 @@ struct Rules: Encodable {
         let json = String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
         let locked = UserDefaults.standard.stringArray(forKey: "lockedThreads") ?? []
         let ids = String(decoding: try JSONEncoder().encode(locked), as: UTF8.self)
-        return try ["Filters", "Calm", "PrivateChats", "FollowNames", "StoryRepost"].map { name in
+        var scripts = ["Filters", "Calm", "PrivateChats", "FollowNames", "StoryRepost"]
+        if options.directDrafts && !options.hideDirect { scripts.append("DirectDrafts") }
+        return try scripts.map { name in
             let file = Bundle.main.url(forResource: name, withExtension: "js")!
             return try String(contentsOf: file, encoding: .utf8)
                 .replacingOccurrences(of: "__LOCKED_THREADS__", with: ids)
@@ -81,6 +83,7 @@ final class Navigator: NSObject, ObservableObject, WKNavigationDelegate {
     var exhaustedReels = false
     let liveTimer = LiveTimer()
     let postPicker = PostPicker()
+    let drafts = DirectDrafts()
     private var currentClip: (URL, String?)?
     private var clipPage: URL?
 
@@ -136,6 +139,10 @@ final class Navigator: NSObject, ObservableObject, WKNavigationDelegate {
         web = WKWebView(frame: .zero, configuration: config ?? WKWebViewConfiguration())
         super.init()
         web.navigationDelegate = self
+        if session.rules.options.directDrafts && !session.rules.options.hideDirect {
+            drafts.attach(to: web)
+            drafts.failure = { [weak self] in self?.failureMessage = "Не удалось открыть или сохранить черновик Direct" }
+        }
         postPicker.attach(to: web)
         postPicker.feedback = { [weak self] in self?.failureMessage = $0 }
         web.allowsBackForwardNavigationGestures = true
@@ -455,6 +462,9 @@ struct Browser: View {
     var body: some View {
         content
         .onAppear {
+            nav.drafts.chats = chats
+            nav.drafts.access = access
+            nav.drafts.active = phase == .active
             tick(.now)
             if options.liveTimer && !ended {
                 do { try nav.liveTimer.show(end: visibleEnd) }
@@ -472,6 +482,7 @@ struct Browser: View {
             if phase == .active { tick(now) }
         }
         .onChange(of: phase) { _, value in
+            nav.drafts.active = value == .active
             tick(.now)
             if value == .background {
                 chats.reset()

@@ -146,6 +146,7 @@ struct FocusSettings: View {
             } footer: {
                 Text("Для отдельного чата открой его и нажми замок в меню таймера. Блокировка скрывает экран чата по его адресу. Распознанные строки закрытых чатов маскируются в списке.")
             }
+            DraftSettings(enabled: $options.directDrafts)
             Section {
                 Toggle("Уведомления Direct", isOn: Binding(get: { options.dmAlerts }, set: { enabled in
                     if !enabled {
@@ -196,7 +197,7 @@ struct FocusSettings: View {
                 row("Разделы и фильтры", "eye.slash", "Что скрыть, размыть или оставить в Instagram")
             }.accessibilityLabel("Разделы и фильтры")
             NavigationLink { privacy } label: {
-                row("Конфиденциальность", "lock", "Медиатека, PIN, уведомления Direct и файлы")
+                row("Конфиденциальность", "lock", "Медиатека, PIN, черновики и уведомления Direct")
             }.accessibilityLabel("Конфиденциальность")
             NavigationLink {
                 FollowCenter(enabled: $options.trackLists, open: openList)

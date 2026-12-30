@@ -24,6 +24,7 @@ struct Options: Codable {
     var scheduled = false, from = 22 * 60, until = 7 * 60
     var cleanLinks = false, hideRead = false, hideTyping = false, hideSeen = false
     var daily = 0, cooldown = 0, breathing = 0, words = 0, reelLimit = 0
+    var directDrafts = true
     var saveMedia = false
     var history = false, reminders = false, notifyEnd = false
     var start = StartPage.direct
