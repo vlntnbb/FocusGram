@@ -55,7 +55,7 @@ struct Rules: Encodable {
         let json = String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
         let locked = UserDefaults.standard.stringArray(forKey: "lockedThreads") ?? []
         let ids = String(decoding: try JSONEncoder().encode(locked), as: UTF8.self)
-        return try ["Filters", "Calm", "PrivateChats", "FollowNames"].map { name in
+        return try ["Filters", "Calm", "PrivateChats", "FollowNames", "StoryRepost"].map { name in
             let file = Bundle.main.url(forResource: name, withExtension: "js")!
             return try String(contentsOf: file, encoding: .utf8)
                 .replacingOccurrences(of: "__LOCKED_THREADS__", with: ids)
@@ -343,6 +343,11 @@ struct Browser: View {
         }
     }
 
+    private var repostTarget: StoryRepost? {
+        guard !ended, !nav.failed, !nav.loading, !access.required || access.unlocked else { return nil }
+        return StoryRepost.target(nav.web.url, thread: chats.current, covered: chats.covered, options: options)
+    }
+
     private var page: some View {
         ZStack {
             if nav.failed {
@@ -368,7 +373,13 @@ struct Browser: View {
                                     chats.toggleCurrent()
                                 } else if options.saveMedia || FollowSource.key(nav.web.url) != nil { sharing = true }
                                 else { shareLink() }
-                            })
+                            }) { expanded, collapse in
+                if let target = repostTarget {
+                    RepostControl(target: target, web: nav.web, expanded: expanded,
+                                  allowed: { target == repostTarget }, collapse: collapse)
+                        .id(target.link)
+                }
+            }
         }
         .overlay(alignment: .bottom) {
             if options.trackLists, let route = FollowSource.key(lastChatURL), !nav.failed {

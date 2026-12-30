@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct SessionControls: View {
+struct SessionControls<Repost: View>: View {
     let end: Date
     let reelCount: Int
     let close, back: () -> Void
@@ -8,6 +8,7 @@ struct SessionControls: View {
     let refresh: () -> Void
     let thread, locked: Bool
     let share: () -> Void
+    @ViewBuilder let repost: (Bool, @escaping () -> Void) -> Repost
     @State private var expanded = false
     @AppStorage("timerPosition") private var position = 0
     @GestureState private var drag: CGFloat = 0
@@ -74,6 +75,8 @@ struct SessionControls: View {
                     .offset(x: CGFloat(position) * max(0, area.size.width / 2 - 128))
                     .transition(.scale(scale: 0.9, anchor: .top).combined(with: .opacity))
                 }
+                repost(expanded) { expanded = false }
+                    .offset(x: CGFloat(position) * max(0, area.size.width / 2 - 128))
             }
             .buttonStyle(.plain)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
