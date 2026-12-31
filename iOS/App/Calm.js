@@ -1,9 +1,12 @@
 (() => {
     if (!['instagram.com', 'www.instagram.com'].includes(location.hostname)) return;
     const {options, reels, explore, feed} = __RULES__;
+    const article = 'article,[role="article"]';
+    const tile = 'a[href^="/p/"],a[href^="/reel/"]';
+    const containers = {feed: article, grid: tile, reel: article + ',[data-reel-id]'};
     const targets = [];
-    if (!feed && options.blurFeed) targets.push('html[data-focus-area="feed"] :is(article,[role="article"]) :is(img,video):not(header *,a[href^="/stories/"] *)');
-    if (!explore && options.blurExplore) targets.push('html[data-focus-area="grid"] :is(main,[role="main"]) :is(a[href^="/p/"],a[href^="/reel/"]) :is(img,video)');
+    if (!feed && options.blurFeed) targets.push('html[data-focus-area="feed"] :is(' + article + ') :is(img,video):not(header *,a[href^="/stories/"] *)');
+    if (!explore && options.blurExplore) targets.push('html[data-focus-area="grid"] :is(main,[role="main"]) :is(' + tile + ') :is(img,video)');
     if (!reels && options.blurReels) targets.push('html[data-focus-area="reel"] video');
     const search = options.storySearch && !options.minimal && !options.stories;
     const limitSwipe = !reels && options.singleReel;
@@ -11,10 +14,13 @@
 
     const style = document.createElement('style');
     const media = targets.join(',');
-    if (media) style.textContent = ':is(' + media + '):not([data-fg-open]) {filter:blur(20px)!important;clip-path:inset(0);-webkit-touch-callout:none}';
+    if (media) style.textContent = ':is(' + media + '):not([data-fg-open],[data-fg-open] *) {filter:blur(20px)!important;clip-path:inset(0);-webkit-touch-callout:none}';
     style.textContent += '[data-fg-viewer-miss],[data-fg-miss]{display:none!important}';
     let area = '', previous = new URL(document.referrer || location.href).pathname;
     let single = false, traySearch, held;
+    const revealed = new Set();
+    let mounted = new WeakMap();
+    let changes;
     const stories = 'a[href^="/stories/"]:not([href^="/stories/highlights/"])';
 
     let viewerField;
@@ -97,6 +103,9 @@
             area = next;
             previous = path;
             release();
+            changes?.disconnect();
+            revealed.clear();
+            mounted = new WeakMap();
             document.querySelectorAll('[data-fg-open]').forEach(node => node.removeAttribute('data-fg-open'));
         }
         const root = document.documentElement;
@@ -124,16 +133,62 @@
             for (const name of ['pointerup', 'pointercancel', 'blur', 'pagehide']) window.addEventListener(name, release, true);
             document.addEventListener('visibilitychange', release);
         }
+        // A poster, its player and all carousel slides belong to the same post.
+        // Ignore the slide index, CDN URLs and other transient media attributes.
+        function postKey(card) {
+            const id = card.dataset.postId || card.dataset.reelId || card.dataset.shortcode;
+            if (id) return 'id:' + id;
+            const links = card.matches(tile) ? [card] : card.querySelectorAll('a[href*="/p/"],a[href*="/reel/"],a[href*="/reels/"]');
+            for (const link of links) {
+                if (!['instagram.com', 'www.instagram.com'].includes(link.hostname)) continue;
+                const code = link.pathname.match(/^\/(?:[\w.]+\/)?(?:p|reels?)\/([\w-]+)\/?$/)?.[1];
+                if (code) return 'post:' + code;
+            }
+            return card.dataset.mediaId ? 'media:' + card.dataset.mediaId : '';
+        }
+
+        function sync(card, tap = false) {
+            const key = postKey(card) || mounted.get(card) || '';
+            // Without a permalink, reveal only this mounted card. The link can load later.
+            const open = tap || mounted.get(card) === '' || revealed.has(key);
+            if (open) {
+                if (key) revealed.add(key);
+                mounted.set(card, key);
+            } else {
+                mounted.delete(card);
+            }
+            card.toggleAttribute('data-fg-open', open);
+        }
+
         window.addEventListener('click', event => {
             const node = find(event);
-            if (!node || node.hasAttribute('data-fg-open')) return;
+            if (!node || node.closest('[data-fg-open]')) return;
             event.preventDefault();
             event.stopImmediatePropagation();
-            if (!options.hold) node.setAttribute('data-fg-open', '');
+            if (options.hold) return;
+            sync(node.closest(containers[area]) || node, true);
+            changes.observe(document, {subtree: true, childList: true, attributes: true,
+                attributeFilter: ['href', 'role', 'data-media-id', 'data-post-id', 'data-shortcode', 'data-reel-id']});
         }, true);
-        new MutationObserver(records => {
-            for (const record of records) record.target.removeAttribute('data-fg-open');
-        }).observe(document, {subtree: true, attributes: true, attributeFilter: ['src', 'srcset', 'poster']});
+
+        // Instagram recycles cards as the feed scrolls and can remount a whole post.
+        if (!options.hold) changes = new MutationObserver(records => {
+            const selector = containers[area];
+            if (!selector) return;
+            const changed = new Set();
+            for (const record of records) {
+                const parent = record.target.closest?.(selector + ',[data-fg-open]');
+                if (parent) changed.add(parent);
+                for (const node of record.addedNodes) {
+                    if (!(node instanceof Element)) continue;
+                    if (node.matches(selector)) changed.add(node);
+                    node.querySelectorAll(selector).forEach(card => changed.add(card));
+                }
+            }
+            for (const card of changed) {
+                if (card.isConnected) sync(card);
+            }
+        });
     }
 
     if (limitSwipe) {

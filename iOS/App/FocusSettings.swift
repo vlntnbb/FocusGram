@@ -112,7 +112,9 @@ struct FocusSettings: View {
                     Text("Пока держу").tag(true)
                 }
             } header: { Text("Размытие") } footer: {
-                Text("Коснись размытого фото или видео, чтобы посмотреть его. Для открытия ссылки нажми ещё раз.")
+                Text(options.hold
+                     ? "Удерживай палец на фото или видео. Когда отпустишь, размытие вернётся."
+                     : "Одно касание открывает весь пост, включая видео и все слайды карусели. Нажми ещё раз, чтобы запустить видео или перейти по ссылке.")
             }.disabled(options.minimal)
             Section {
                 Toggle("Поиск по историям и зрителям", isOn: $options.storySearch).disabled(options.minimal || options.stories)

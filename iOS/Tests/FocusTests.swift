@@ -119,7 +119,7 @@ final class FocusTests: XCTestCase {
     }
 
     @MainActor
-    func testBlurRevealReuseAndSearch() async throws {
+    func testVideoStaysRevealedThroughPlaybackAndStorySearch() async throws {
         var active = rules
         active.options = Options(blurFeed: true, storySearch: true)
         let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 840), configuration: try active.configuration())
@@ -140,13 +140,92 @@ final class FocusTests: XCTestCase {
             [before, getComputedStyle(v).filter, ...Array.from(document.links, a => getComputedStyle(a).display)]
             """) as? [String]
         XCTAssertEqual(result, ["blur(20px)", "none", "none", "inline"])
-        _ = try await web.evaluateJavaScript("v.setAttribute('poster', 'data:,')")
+        _ = try await web.evaluateJavaScript("""
+            v.setAttribute('poster', 'data:,');
+            v.setAttribute('src', 'data:video/mp4,');
+            v.dispatchEvent(new Event('play'));
+            """)
         let after = try await web.evaluateJavaScript("getComputedStyle(v).filter") as? String
-        XCTAssertEqual(after, "blur(20px)")
+        XCTAssertEqual(after, "none")
         _ = try await web.evaluateJavaScript("history.pushState({}, '', '/accounts/login/')")
         try await Task.sleep(for: .milliseconds(550))
         let clean = try await web.evaluateJavaScript("!document.querySelector('input') && getComputedStyle(v).filter === 'none'")
         XCTAssertEqual(clean as? Bool, true)
+    }
+
+    @MainActor
+    func testTapRevealsCoverPlayerAndCarouselButNotAnotherPost() async throws {
+        var active = rules
+        active.options.blurFeed = true
+        let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 840), configuration: try active.configuration())
+        web.loadHTMLString("""
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>img,video {display:block;width:200px;height:110px}</style>
+            <main>
+              <div role="article"><a href="/owner/p/first/?img_index=1">Post</a>
+                <div role="group"><img id="cover"><img id="slide"></div>
+              </div>
+              <article><a href="/owner/p/second/">Post</a><video id="other"></video></article>
+            </main>
+            """, baseURL: URL(string: "https://www.instagram.com/"))
+        for _ in 0..<120 where web.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(450))
+        let taps = try await web.evaluateJavaScript("""
+            const card = document.querySelector('[role=article]');
+            const filter = el => getComputedStyle(el).filter;
+            const tap = el => {
+                const r = el.getBoundingClientRect();
+                return el.dispatchEvent(new MouseEvent('click', {clientX:r.x+25,clientY:r.y+25,bubbles:true,cancelable:true}));
+            };
+            const cover = card.querySelector('#cover');
+            const first = tap(cover);
+            const player = document.createElement('video');
+            cover.replaceWith(player);
+            const play = tap(player);
+            [first, play]
+            """)
+        XCTAssertEqual(taps as? [Bool], [false, true], "Only the reveal tap may be consumed")
+        _ = try await web.evaluateJavaScript("""
+            card.querySelector('a').href = '/p/first/?img_index=2';
+            card.querySelector('#slide').srcset = 'data:,x 1x';
+            card.querySelector('[role=group]').insertAdjacentHTML('beforeend', '<img><video></video>');
+            """)
+        let media = try await web.evaluateJavaScript("Array.from(document.querySelectorAll('img,video'),filter)")
+        XCTAssertEqual(media as? [String], ["none", "none", "none", "none", "blur(20px)"])
+        _ = try await web.evaluateJavaScript("card.querySelector('a').href = '/p/third/'")
+        let recycled = try await web.evaluateJavaScript("filter(player)")
+        XCTAssertEqual(recycled as? String, "blur(20px)")
+        _ = try await web.evaluateJavaScript(#"card.outerHTML = '<article><a href="/p/first/">Post</a><img></article>'"#)
+        let mounted = try await web.evaluateJavaScript("filter(document.querySelector('img'))")
+        XCTAssertEqual(mounted as? String, "none")
+    }
+
+    @MainActor
+    func testExploreRevealIsScopedToOneTileAndHoldExpires() async throws {
+        for hold in [false, true] {
+            var active = rules
+            active.options = Options(blurExplore: true, hold: hold)
+            let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 840), configuration: try active.configuration())
+            web.loadHTMLString("""
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <main><a href="/p/one/"><img width="100" height="100"></a>
+                      <a href="/reel/two/"><img width="100" height="100"></a></main>
+                """, baseURL: URL(string: "https://www.instagram.com/explore/"))
+            for _ in 0..<120 where web.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+            try await Task.sleep(for: .milliseconds(450))
+            let states = try await web.callAsyncJavaScript("""
+                const [first, second] = document.querySelectorAll('img');
+                const opts = {bubbles:true, cancelable:true, clientX:35, clientY:35};
+                first.dispatchEvent(hold ? new PointerEvent('pointerdown', opts) : new MouseEvent('click', opts));
+                const filters = [first, second].map(el => getComputedStyle(el).filter);
+                first.dispatchEvent(new PointerEvent('pointerup', opts));
+                return [...filters, getComputedStyle(first).filter];
+                """, arguments: ["hold": hold], in: nil, contentWorld: .page)
+            XCTAssertEqual(states as? [String], ["none", "blur(20px)", hold ? "blur(20px)" : "none"])
+            _ = try await web.evaluateJavaScript("document.querySelector('a').href='/p/new/'")
+            let next = try await web.evaluateJavaScript("getComputedStyle(document.querySelector('img')).filter")
+            XCTAssertEqual(next as? String, "blur(20px)")
+        }
     }
 
     @MainActor
